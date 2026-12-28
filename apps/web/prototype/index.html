@@ -8,9 +8,9 @@
       :root {
         --bg: #0c0a1d;
         --bg2: #141130;
-        --glass: rgba(255, 255, 255, 0.055);
-        --glass-2: rgba(255, 255, 255, 0.09);
-        --line: rgba(255, 255, 255, 0.1);
+        --glass: rgba(22, 21, 43, 0.055);
+        --glass-2: rgba(22, 21, 43, 0.09);
+        --line: rgba(22, 21, 43, 0.1);
         --text: #f4f1ff;
         --muted: #a59fc9;
         --dim: #6f6996;
@@ -638,7 +638,7 @@
           transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
           box-shadow 0.35s;
         transform-style: preserve-3d;
-        background: linear-gradient(100deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.035));
+        background: linear-gradient(100deg, rgba(22, 21, 43, 0.07), rgba(22, 21, 43, 0.035));
         border: 1px solid var(--line);
         animation: rise 0.6s both cubic-bezier(0.2, 0.8, 0.2, 1);
         animation-delay: calc(var(--i) * 70ms);
@@ -652,7 +652,7 @@
       .ticket:hover {
         box-shadow:
           0 24px 60px -24px var(--accent),
-          0 0 0 1px rgba(255, 255, 255, 0.14) inset;
+          0 0 0 1px rgba(22, 21, 43, 0.14) inset;
       }
       .ticket .poster {
         margin: 12px;
@@ -736,7 +736,7 @@
       .bars i {
         flex: 1;
         border-radius: 3px;
-        background: rgba(255, 255, 255, 0.12);
+        background: rgba(22, 21, 43, 0.12);
       }
       .bars i.on {
         background: linear-gradient(
@@ -776,7 +776,7 @@
         justify-content: center;
         gap: 4px;
         padding: 14px;
-        border-left: 2px dashed rgba(255, 255, 255, 0.16);
+        border-left: 2px dashed rgba(22, 21, 43, 0.16);
         border-radius: 0 var(--radius) var(--radius) 0;
         background: linear-gradient(
           180deg,
@@ -902,7 +902,7 @@
       }
       .list.grid .stub {
         border-left: 0;
-        border-top: 2px dashed rgba(255, 255, 255, 0.16);
+        border-top: 2px dashed rgba(22, 21, 43, 0.16);
         border-radius: 0 0 var(--radius) var(--radius);
         flex-direction: row;
         justify-content: space-between;
@@ -1002,6 +1002,7 @@
         }
       }
     </style>
+    <link rel="stylesheet" href="./theme-light.css" />
   </head>
   <body>
     <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -1301,27 +1302,27 @@
     <script>
       (() => {
         const SECTORS = {
-          music: { name: "Music", accent: "#ff4fd8", pal: ["#ff4fd8", "#7b5cff", "#1b0b3a"] },
-          sport: { name: "Sport", accent: "#b6ff5c", pal: ["#b6ff5c", "#1fb98a", "#06261d"] },
-          food: { name: "Food & drink", accent: "#ffb547", pal: ["#ffb547", "#ff5f6d", "#3a1208"] },
+          music: { name: "Music", accent: "#d63384", pal: ["#ff4fd8", "#7b5cff", "#1b0b3a"] },
+          sport: { name: "Sport", accent: "#16a34a", pal: ["#b6ff5c", "#1fb98a", "#06261d"] },
+          food: { name: "Food & drink", accent: "#e07a00", pal: ["#ffb547", "#ff5f6d", "#3a1208"] },
           culture: {
             name: "Culture & art",
-            accent: "#3de0ff",
+            accent: "#0891b2",
             pal: ["#3de0ff", "#7b5cff", "#071a33"],
           },
           corporate: {
             name: "Conferences",
-            accent: "#9b8cff",
+            accent: "#6a4cff",
             pal: ["#9b8cff", "#3de0ff", "#0d1236"],
           },
           nightlife: {
             name: "Nightlife",
-            accent: "#ff6fae",
+            accent: "#db2777",
             pal: ["#ff6fae", "#ffb547", "#2a0620"],
           },
           community: {
             name: "Community",
-            accent: "#5cf2c2",
+            accent: "#0d9488",
             pal: ["#5cf2c2", "#ffd36e", "#062a24"],
           },
         };

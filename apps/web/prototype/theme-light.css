@@ -1,0 +1,335 @@
+/* Encore light theme — shared by every prototype screen. Loaded after each page's own styles. */
+:root {
+  --bg: #f6f6fb;
+  --bg2: #ffffff;
+  --glass: #ffffff;
+  --glass-2: #f1f0f8;
+  --line: #e7e5f2;
+  --text: #16152b;
+  --muted: #6b6a85;
+  --dim: #9a99b3;
+  --pink: #e8479b;
+  --violet: #6a4cff;
+  --cyan: #0ea5c6;
+  --lime: #16a34a;
+  --amber: #e88a0c;
+  --red: #e5484d;
+  --wa: #1fa855;
+  --ok: #16a34a;
+  --warn: #e88a0c;
+  --bad: #e5484d;
+  --shadow: 0 1px 2px rgba(22, 21, 43, 0.04), 0 8px 24px -12px rgba(22, 21, 43, 0.12);
+  --shadow-lg: 0 2px 4px rgba(22, 21, 43, 0.04), 0 24px 48px -20px rgba(80, 60, 200, 0.22);
+  --font: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--text);
+}
+body {
+  font-family: var(--font);
+}
+
+/* Calm background: two faint pastel washes instead of the dark aurora. */
+.aurora {
+  opacity: 1 !important;
+  filter: blur(110px) !important;
+}
+.aurora span {
+  mix-blend-mode: normal !important;
+  animation-duration: 40s !important;
+}
+.aurora span:nth-child(1) {
+  background: radial-gradient(circle, rgba(106, 76, 255, 0.1), transparent 65%) !important;
+}
+.aurora span:nth-child(2) {
+  background: radial-gradient(circle, rgba(232, 71, 155, 0.08), transparent 65%) !important;
+}
+.aurora span:nth-child(3) {
+  background: radial-gradient(circle, rgba(14, 165, 198, 0.07), transparent 65%) !important;
+}
+.grain {
+  display: none !important;
+}
+
+/* Cards: solid white, hairline border, soft shadow. */
+.panel,
+.glass {
+  background: #fff !important;
+  border: 1px solid var(--line) !important;
+  box-shadow: var(--shadow);
+  backdrop-filter: none !important;
+}
+
+/* Primary buttons: one solid brand colour, no glow. */
+.btn,
+.row button {
+  background: var(--violet) !important;
+  color: #fff !important;
+  box-shadow: 0 6px 16px -8px rgba(106, 76, 255, 0.6) !important;
+}
+.btn:hover {
+  background: #5a3df0 !important;
+}
+.btn.ghost {
+  background: #fff !important;
+  color: var(--text) !important;
+  border: 1px solid var(--line) !important;
+  box-shadow: none !important;
+}
+
+/* Inputs and pills. */
+input,
+select,
+.search,
+select.pill {
+  background-color: #fff !important;
+  color: var(--text) !important;
+  border-color: var(--line) !important;
+}
+select.pill option {
+  background: #fff;
+  color: var(--text);
+}
+:focus-visible {
+  outline-color: var(--violet) !important;
+}
+
+/* Selected tabs / toggles: soft tint with brand text, not a neon gradient. */
+.tab[aria-selected="true"],
+.tabs button[aria-selected="true"],
+.gate button[aria-pressed="true"] {
+  background: #fff !important;
+  color: var(--violet) !important;
+  box-shadow: var(--shadow) !important;
+}
+.tabs,
+.templates,
+.gate {
+  background: var(--glass-2) !important;
+  border: 1px solid var(--line) !important;
+}
+.views button[aria-pressed="true"],
+.tool[aria-pressed="true"],
+.pages button[aria-current="page"] {
+  background: var(--violet) !important;
+  color: #fff !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+.icon-btn,
+.pages button,
+.tool {
+  background: #fff;
+  color: var(--text);
+  border-color: var(--line);
+}
+.tool {
+  background: transparent;
+}
+.tool:hover {
+  background: var(--glass-2) !important;
+}
+
+/* Brand mark keeps its colour; drop the neon glow. */
+.brand-mark {
+  box-shadow: 0 6px 16px -8px rgba(106, 76, 255, 0.6) !important;
+}
+
+/* ---------- Events page ---------- */
+.nav a {
+  color: var(--muted);
+}
+.nav a.active {
+  color: var(--violet) !important;
+  background: rgba(106, 76, 255, 0.08) !important;
+  font-weight: 600;
+}
+.nav a.active::before {
+  background: var(--violet) !important;
+  box-shadow: none !important;
+}
+.ticker {
+  background: var(--glass-2) !important;
+  border-color: var(--line) !important;
+}
+.ticker .live {
+  background: var(--ok) !important;
+}
+.kpi.hero {
+  background: linear-gradient(135deg, #f3efff, #fff 70%) !important;
+}
+.promo {
+  background: linear-gradient(160deg, #f3efff, #fdf0f7) !important;
+  border-color: var(--line) !important;
+}
+.promo p {
+  color: var(--muted) !important;
+}
+.countdown div {
+  background: var(--glass-2) !important;
+  border-color: var(--line) !important;
+}
+.countdown small {
+  color: var(--muted) !important;
+}
+.ticket {
+  background: #fff !important;
+  border-color: var(--line) !important;
+  box-shadow: var(--shadow);
+}
+.ticket:hover {
+  box-shadow: var(--shadow-lg) !important;
+}
+.stub {
+  border-left-color: var(--line) !important;
+  background: color-mix(in srgb, var(--accent) 7%, #fff) !important;
+}
+.stub::before,
+.stub::after {
+  background: var(--bg) !important;
+  border-color: var(--line) !important;
+}
+.stub .price {
+  background: none !important;
+  -webkit-text-fill-color: var(--text) !important;
+  color: var(--text) !important;
+}
+.stub .left {
+  background: #fff !important;
+  color: var(--text) !important;
+  border: 1px solid var(--line);
+}
+.stub .barcode {
+  opacity: 0.35 !important;
+  filter: invert(1);
+}
+.stamp {
+  background: rgba(255, 255, 255, 0.92) !important;
+  text-shadow: none !important;
+}
+.bars i:not(.on) {
+  background: var(--glass-2) !important;
+}
+.bars i.on {
+  box-shadow: none !important;
+}
+.legend span,
+.kpi .label {
+  color: var(--muted);
+}
+
+/* ---------- Wallet ---------- */
+.ticket .art .when {
+  background: rgba(255, 255, 255, 0.9) !important;
+  color: var(--text) !important;
+}
+.qr {
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--shadow);
+}
+.qr::after {
+  background: linear-gradient(
+    115deg,
+    transparent 44%,
+    rgba(106, 76, 255, 0.07) 50%,
+    transparent 56%
+  ) !important;
+}
+.wallet-live,
+.qrwrap .live {
+  background: none !important;
+  color: var(--muted) !important;
+}
+.perf::before {
+  border-top-color: var(--line) !important;
+}
+.perf i {
+  background: var(--bg) !important;
+  border-color: var(--line) !important;
+}
+.actions button {
+  background: #fff !important;
+  border-color: var(--line) !important;
+}
+.actions button:hover {
+  background: var(--glass-2) !important;
+}
+.badge {
+  background: rgba(22, 163, 74, 0.08) !important;
+  border-color: rgba(22, 163, 74, 0.25) !important;
+  color: var(--ok) !important;
+}
+.badge::before {
+  box-shadow: none !important;
+}
+
+/* ---------- Scanner ---------- */
+.stat {
+  background: #fff !important;
+  border-color: var(--line) !important;
+  box-shadow: var(--shadow);
+}
+.dir button {
+  background: #fff !important;
+  color: var(--text) !important;
+  border: 1px solid var(--line) !important;
+}
+.dir button[aria-pressed="true"] {
+  background: var(--violet) !important;
+  color: #fff !important;
+  border-color: transparent !important;
+}
+
+/* ---------- Seat builder ---------- */
+.stage {
+  background:
+    radial-gradient(900px 500px at 50% 0%, rgba(106, 76, 255, 0.05), transparent 60%), #fbfbfe !important;
+  border-color: var(--line) !important;
+}
+.hint,
+.hud .pill,
+.hud button,
+.legend {
+  background: rgba(255, 255, 255, 0.92) !important;
+  color: var(--muted) !important;
+  border-color: var(--line) !important;
+  box-shadow: var(--shadow);
+}
+.hint b {
+  color: var(--text) !important;
+}
+.hud button {
+  color: var(--text) !important;
+}
+.card,
+.stat,
+details.area {
+  background: #fff !important;
+  border-color: var(--line) !important;
+}
+.attr-grid button {
+  background: var(--glass-2) !important;
+  border-color: var(--line) !important;
+  color: var(--text) !important;
+}
+.version {
+  background: var(--glass-2) !important;
+  color: var(--muted) !important;
+}
+.layout-name {
+  color: var(--text) !important;
+}
+.stat.big {
+  background: linear-gradient(135deg, #f3efff, #fff) !important;
+}
+/* Scanner camera hint sits on the dark camera view. */
+.view .hint {
+  background: none !important;
+  color: rgba(255, 255, 255, 0.75) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}

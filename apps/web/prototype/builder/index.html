@@ -7,9 +7,9 @@
     <style>
       :root {
         --bg: #0c0a1d;
-        --panel: rgba(255, 255, 255, 0.055);
-        --panel-2: rgba(255, 255, 255, 0.09);
-        --line: rgba(255, 255, 255, 0.1);
+        --panel: rgba(22, 21, 43, 0.055);
+        --panel-2: rgba(22, 21, 43, 0.09);
+        --line: rgba(22, 21, 43, 0.1);
         --text: #f4f1ff;
         --muted: #a59fc9;
         --dim: #6f6996;
@@ -553,6 +553,7 @@
         }
       }
     </style>
+    <link rel="stylesheet" href="../theme-light.css" />
   </head>
   <body>
     <div class="aurora" aria-hidden="true"><span></span><span></span></div>
@@ -781,7 +782,7 @@
           ctx = cv.getContext("2d");
         const SEAT_R = 17;
         const COLORS = {
-          seat: "#c9c2ff",
+          seat: "#a99df5",
           accessible: "#3de0ff",
           restricted: "#ffb547",
           killed: "#3a3458",
@@ -917,7 +918,7 @@
           const step = 200 * view.scale >= 18 ? 200 : 1000;
           const gs = step * view.scale;
           if (gs >= 14) {
-            ctx.fillStyle = "rgba(255,255,255,.07)";
+            ctx.fillStyle = "rgba(22,21,43,.09)";
             const ox = (-view.x * view.scale) % gs,
               oy = (-view.y * view.scale) % gs;
             for (let x = ox; x < W; x += gs)
@@ -953,7 +954,7 @@
                 g.addColorStop(0, "rgba(255,181,71,.55)");
                 g.addColorStop(1, "rgba(255,79,216,.25)");
                 ctx.fillStyle = g;
-                ctx.strokeStyle = "rgba(255,255,255,.35)";
+                ctx.strokeStyle = "rgba(22,21,43,.25)";
                 ctx.lineWidth = 3 / view.scale;
                 if (el.shape === "round") {
                   ctx.beginPath();
@@ -966,7 +967,7 @@
                 ctx.lineCap = "round";
                 ctx.lineJoin = "round";
                 ctx.lineWidth = SEAT_R * 2;
-                ctx.strokeStyle = isSel ? "rgba(255,79,216,.85)" : "rgba(201,194,255,.62)";
+                ctx.strokeStyle = isSel ? "rgba(255,79,216,.85)" : "rgba(124,108,230,.55)";
                 if (el.type === "section") {
                   ctx.beginPath();
                   for (const r of el.rows)
@@ -1021,7 +1022,7 @@
                       );
                 }
               }
-              ctx.fillStyle = "#fff";
+              ctx.fillStyle = "#16152b";
               ctx.textAlign = "center";
               ctx.textBaseline = "alphabetic";
               ctx.font = `800 ${Math.max(28, 16 / view.scale)}px Segoe UI, sans-serif`;
@@ -1052,11 +1053,11 @@
               ctx.lineWidth = (4 / view.scale) * 1.5;
               ctx.stroke();
               ctx.setLineDash([]);
-              ctx.fillStyle = "#fff";
+              ctx.fillStyle = "#16152b";
               ctx.textAlign = "center";
               ctx.font = `800 ${Math.max(34, 18 / view.scale)}px Segoe UI, sans-serif`;
               ctx.fillText(el.label, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2);
-              ctx.fillStyle = "rgba(255,255,255,.7)";
+              ctx.fillStyle = "rgba(22,21,43,.6)";
               ctx.font = `600 ${Math.max(22, 12 / view.scale)}px Segoe UI, sans-serif`;
               ctx.fillText(
                 `Standing · ${el.capacity.toLocaleString("en-ZA")}`,
@@ -1071,7 +1072,7 @@
               roundRect(0, 0, el.w, el.h, 18);
               ctx.fillStyle = g;
               ctx.shadowColor = isStage ? "#ff4fd8" : "#b6ff5c";
-              ctx.shadowBlur = 40;
+              ctx.shadowBlur = 14;
               ctx.fill();
               ctx.shadowBlur = 0;
               ctx.fillStyle = isStage ? "#fff" : "#062a1d";
