@@ -4,7 +4,6 @@ import {
   SetMetadata,
   type CanActivate,
   type ExecutionContext,
-  type NestMiddleware,
 } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import type { NextFunction, Request, Response } from "express";
