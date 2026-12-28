@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Encore · Gate scanner</title>
+    <style>
+      :root {
+        --bg: #07060f;
+        --text: #f4f1ff;
+        --muted: #a59fc9;
+        --line: rgba(255, 255, 255, 0.12);
+        --pink: #ff4fd8;
+        --violet: #7b5cff;
+        --ok: #27e08a;
+        --warn: #ffb547;
+        --bad: #ff4d6d;
+        --font: "Segoe UI Variable Display", "Segoe UI", "Inter", system-ui, sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+      }
+      body {
+        font-family: var(--font);
+        color: var(--text);
+        background: var(--bg);
+        display: grid;
+        place-items: center;
+        -webkit-font-smoothing: antialiased;
+      }
+      .app {
+        width: 420px;
+        max-width: 100%;
+        height: 100vh;
+        max-height: 900px;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        gap: 14px;
+        padding: 16px;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      header h1 {
+        font-size: 17px;
+        margin: 0;
+      }
+      header small {
+        color: var(--muted);
+        font-size: 12px;
+        display: block;
+      }
+      .gate {
+        margin-left: auto;
+        display: flex;
+        gap: 4px;
+        padding: 4px;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid var(--line);
+      }
+      .gate button {
+        border: 0;
+        background: none;
+        color: var(--muted);
+        font: inherit;
+        font-size: 13px;
+        font-weight: 700;
+        padding: 8px 12px;
+        border-radius: 10px;
+        cursor: pointer;
+      }
+      .gate button[aria-pressed="true"] {
+        color: #fff;
+        background: linear-gradient(90deg, var(--pink), var(--violet));
+      }
+      .view {
+        position: relative;
+        border-radius: 28px;
+        overflow: hidden;
+        background: radial-gradient(circle at 50% 40%, #1b1540, #07060f 70%);
+        border: 1px solid var(--line);
+      }
+      video {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .frame {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        pointer-events: none;
+      }
+      .frame div {
+        width: 62%;
+        aspect-ratio: 1;
+        border-radius: 26px;
+        position: relative;
+        box-shadow: 0 0 0 9999px rgba(7, 6, 15, 0.45);
+      }
+      .frame div::before,
+      .frame div::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: 26px;
+        border: 3px solid transparent;
+        background: linear-gradient(135deg, var(--pink), var(--violet), #3de0ff) border-box;
+        -webkit-mask:
+          linear-gradient(#000 0 0) padding-box,
+          linear-gradient(#000 0 0);
+        -webkit-mask-composite: xor;
+        mask-composite: exclude;
+      }
+      .frame div::after {
+        inset: auto 8% 50% 8%;
+        height: 2px;
+        border: 0;
+        background: linear-gradient(90deg, transparent, #3de0ff, transparent);
+        animation: scanline 2s ease-in-out infinite;
+        -webkit-mask: none;
+      }
+      @keyframes scanline {
+        0%,
+        100% {
+          transform: translateY(-110px);
+        }
+        50% {
+          transform: translateY(110px);
+        }
+      }
+      .hint {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 18px;
+        text-align: center;
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      .result {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        text-align: center;
+        padding: 28px;
+        opacity: 0;
+        transform: scale(1.04);
+        transition: 0.25s;
+        pointer-events: none;
+      }
+      .result.on {
+        opacity: 1;
+        transform: none;
+      }
+      .result.ok {
+        background: radial-gradient(circle, rgba(39, 224, 138, 0.95), rgba(16, 120, 74, 0.97));
+      }
+      .result.warn {
+        background: radial-gradient(circle, rgba(255, 181, 71, 0.96), rgba(160, 96, 10, 0.97));
+        color: #1d1200;
+      }
+      .result.bad {
+        background: radial-gradient(circle, rgba(255, 77, 109, 0.96), rgba(140, 16, 40, 0.97));
+      }
+      .result .big {
+        font-size: 46px;
+        font-weight: 900;
+        letter-spacing: -0.03em;
+        line-height: 1;
+      }
+      .result .icon {
+        font-size: 70px;
+        line-height: 1;
+        margin-bottom: 10px;
+      }
+      .result .who {
+        margin-top: 14px;
+        font-size: 20px;
+        font-weight: 700;
+      }
+      .result .what {
+        margin-top: 4px;
+        font-size: 15px;
+        opacity: 0.9;
+      }
+      .result .why {
+        margin-top: 12px;
+        font-size: 15px;
+        font-weight: 600;
+        padding: 8px 14px;
+        border-radius: 99px;
+        background: rgba(0, 0, 0, 0.18);
+        display: inline-block;
+      }
+
+      footer {
+        display: grid;
+        gap: 10px;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+      }
+      .stat {
+        padding: 12px;
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid var(--line);
+        text-align: center;
+      }
+      .stat b {
+        display: block;
+        font-size: 24px;
+        font-variant-numeric: tabular-nums;
+      }
+      .stat small {
+        color: var(--muted);
+        font-size: 11.5px;
+      }
+      .row {
+        display: flex;
+        gap: 10px;
+      }
+      .row input {
+        flex: 1;
+        min-width: 0;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid var(--line);
+        color: var(--text);
+        font: inherit;
+        font-size: 14px;
+        padding: 12px 14px;
+        border-radius: 14px;
+      }
+      .row button,
+      .dir button {
+        border: 0;
+        font: inherit;
+        font-weight: 700;
+        font-size: 14px;
+        color: #fff;
+        padding: 12px 16px;
+        border-radius: 14px;
+        cursor: pointer;
+        background: linear-gradient(90deg, var(--pink), var(--violet));
+      }
+      .dir {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .dir button {
+        background: rgba(255, 255, 255, 0.07);
+        border: 1px solid var(--line);
+      }
+      .dir button[aria-pressed="true"] {
+        background: linear-gradient(90deg, rgba(39, 224, 138, 0.4), rgba(61, 224, 255, 0.3));
+        border-color: transparent;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header>
+        <div>
+          <h1 id="title">Tomorrow Fest</h1>
+          <small id="mode">Online · scanning</small>
+        </div>
+        <div class="gate" role="group" aria-label="Gate" id="gates"></div>
+      </header>
+      <section class="view" aria-label="Camera">
+        <video id="cam" playsinline muted></video>
+        <div class="frame" aria-hidden="true"><div></div></div>
+        <div class="hint" id="hint">Point at the ticket QR</div>
+        <div class="result" id="result" role="status" aria-live="assertive"></div>
+      </section>
+      <footer>
+        <div class="stats">
+          <div class="stat"><b id="sIn">0</b><small>In</small></div>
+          <div class="stat"><b id="sRej">0</b><small>Turned away</small></div>
+          <div class="stat"><b id="sRate">–</b><small>Scans / min</small></div>
+        </div>
+        <div class="dir" role="group" aria-label="Direction">
+          <button type="button" data-dir="in" aria-pressed="true">⬇ Entry</button>
+          <button type="button" data-dir="out" aria-pressed="false">⬆ Exit</button>
+        </div>
+        <form class="row" id="manual">
+          <label for="code" style="position: absolute; left: -9999px">Ticket code</label>
+          <input id="code" placeholder="Paste or type a QR / code" autocomplete="off" /><button>
+            Check
+          </button>
+        </form>
+      </footer>
+    </div>
+    <script>
+      (() => {
+        const $ = (id) => document.getElementById(id);
+        const qs = new URLSearchParams(location.search);
+        const api = qs.get("api"),
+          token = qs.get("token"),
+          event = qs.get("event"),
+          tenant = qs.get("tenant");
+        let gates = [
+          { id: "main", name: "Main" },
+          { id: "vip", name: "VIP lane" },
+        ];
+        let gate = gates[0].id,
+          dir = "in",
+          busy = false,
+          last = "",
+          lastAt = 0;
+        const times = [];
+        const counts = { in: 0, rej: 0 };
+
+        function renderGates() {
+          $("gates").innerHTML = gates
+            .map(
+              (g) =>
+                `<button type="button" data-g="${g.id}" aria-pressed="${g.id === gate}">${g.name}</button>`,
+            )
+            .join("");
+        }
+        $("gates").onclick = (e) => {
+          const b = e.target.closest("[data-g]");
+          if (b) {
+            gate = b.dataset.g;
+            renderGates();
+          }
+        };
+        document.querySelectorAll("[data-dir]").forEach(
+          (b) =>
+            (b.onclick = () => {
+              dir = b.dataset.dir;
+              document
+                .querySelectorAll("[data-dir]")
+                .forEach((x) => x.setAttribute("aria-pressed", x === b));
+            }),
+        );
+
+        const VIEW = {
+          admitted: ["ok", "✓", "Welcome in"],
+          exit: ["ok", "↗", "See you soon"],
+          duplicate: ["warn", "⟲", "Already in"],
+          wrong_gate: ["warn", "➜", "Wrong gate"],
+          expired_qr: ["warn", "⏱", "Old code"],
+          rejected: ["bad", "✕", "Not valid"],
+          invalid: ["bad", "✕", "Not a ticket"],
+        };
+        let hideT;
+        function show(r) {
+          const [cls, icon, big] = VIEW[r.result] || VIEW.invalid;
+          $("result").className = `result on ${cls}`;
+          $("result").innerHTML = `<div><div class="icon">${icon}</div><div class="big">${big}</div>
+      ${r.ticket ? `<div class="who">${r.ticket.holder ?? ""}</div><div class="what">${r.ticket.ticketType}${r.ticket.seat ? " · " + r.ticket.seat : ""}</div>` : ""}
+      ${r.reason ? `<div class="why">${r.reason}</div>` : ""}</div>`;
+          if (navigator.vibrate) navigator.vibrate(cls === "ok" ? 60 : [120, 60, 120]);
+          if (r.result === "admitted") counts.in++;
+          else if (cls !== "ok") counts.rej++;
+          $("sIn").textContent = counts.in;
+          $("sRej").textContent = counts.rej;
+          times.push(Date.now());
+          while (times.length && times[0] < Date.now() - 60_000) times.shift();
+          $("sRate").textContent = times.length;
+          clearTimeout(hideT);
+          hideT = setTimeout(() => ($("result").className = "result"), cls === "ok" ? 1100 : 2200);
+        }
+
+        async function check(payload) {
+          if (busy || !payload || (payload === last && Date.now() - lastAt < 3000)) return;
+          busy = true;
+          last = payload;
+          lastAt = Date.now();
+          try {
+            if (api && token && event) {
+              const r = await fetch(`${api}/v1/scanner/events/${event}/gates/${gate}/scan`, {
+                method: "POST",
+                headers: {
+                  "content-type": "application/json",
+                  authorization: `Bearer ${token}`,
+                  ...(tenant ? { "x-tenant-id": tenant } : {}),
+                },
+                body: JSON.stringify({
+                  payload,
+                  direction: dir,
+                  deviceId: "web-" + (localStorage.dev ||= crypto.randomUUID().slice(0, 8)),
+                }),
+              });
+              show(await r.json());
+            } else {
+              // Demo: rotating codes admit at Main, VIP codes go to the VIP lane, anything else is rejected.
+              const demo = /^TKT1\./.test(payload)
+                ? gate === "main"
+                  ? {
+                      result: "admitted",
+                      ticket: { holder: "Sipho Ndlovu", ticketType: "General" },
+                    }
+                  : {
+                      result: "wrong_gate",
+                      reason: "General uses Main",
+                      ticket: { holder: "Sipho Ndlovu", ticketType: "General" },
+                    }
+                : /dup/i.test(payload)
+                  ? {
+                      result: "duplicate",
+                      reason: "Already in since 19:42 at Main",
+                      ticket: { holder: "Lerato M.", ticketType: "VIP" },
+                    }
+                  : { result: "invalid", reason: "Not one of our tickets" };
+              show(
+                dir === "out" && demo.result === "admitted" ? { ...demo, result: "exit" } : demo,
+              );
+            }
+          } catch {
+            show({ result: "invalid", reason: "No connection — try again" });
+          } finally {
+            busy = false;
+          }
+        }
+        $("manual").onsubmit = (e) => {
+          e.preventDefault();
+          check($("code").value.trim());
+          $("code").value = "";
+        };
+
+        async function startCamera() {
+          if (!("BarcodeDetector" in window) || !navigator.mediaDevices) {
+            $("hint").textContent = "Camera scanning not supported here — type the code below";
+            return;
+          }
+          try {
+            const stream = await navigator.mediaDevices.getUserMedia({
+              video: { facingMode: "environment" },
+            });
+            $("cam").srcObject = stream;
+            await $("cam").play();
+            const det = new BarcodeDetector({ formats: ["qr_code"] });
+            const loop = async () => {
+              try {
+                const [c] = await det.detect($("cam"));
+                if (c) await check(c.rawValue);
+              } catch {}
+              requestAnimationFrame(loop);
+            };
+            loop();
+          } catch {
+            $("hint").textContent = "Allow the camera, or type the code below";
+          }
+        }
+
+        (async () => {
+          if (api && token && event) {
+            try {
+              gates =
+                (await (
+                  await fetch(`${api}/v1/events/${event}/gates`, {
+                    headers: {
+                      authorization: `Bearer ${token}`,
+                      ...(tenant ? { "x-tenant-id": tenant } : {}),
+                    },
+                  })
+                ).json()) || gates;
+              gate = gates[0]?.id;
+            } catch {}
+          } else $("mode").textContent = "Demo mode · add ?api=&token=&event=";
+          renderGates();
+          if (qs.get("demo"))
+            setTimeout(
+              () => check("TKT1.11111111-2222-4333-8444-555555555555.1.AAAAAAAAAAAAAA"),
+              300,
+            );
+          startCamera();
+        })();
+      })();
+    </script>
+  </body>
+</html>

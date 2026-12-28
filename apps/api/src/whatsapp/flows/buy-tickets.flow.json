@@ -1,0 +1,98 @@
+{
+  "version": "6.3",
+  "data_api_version": "3.0",
+  "routing_model": { "TIERS": ["SUCCESS"], "SUCCESS": [] },
+  "screens": [
+    {
+      "id": "TIERS",
+      "title": "Choose tickets",
+      "data": {
+        "event_title": { "type": "string", "__example__": "Amapiano Under the Stars" },
+        "tiers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "title": { "type": "string" },
+              "description": { "type": "string" },
+              "enabled": { "type": "boolean" }
+            }
+          },
+          "__example__": [
+            {
+              "id": "tt-1",
+              "title": "General · R 450,00",
+              "description": "120 left",
+              "enabled": true
+            }
+          ]
+        },
+        "quantities": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": { "id": { "type": "string" }, "title": { "type": "string" } }
+          },
+          "__example__": [{ "id": "1", "title": "1" }]
+        },
+        "error_message": { "type": "string", "__example__": "" },
+        "has_error": { "type": "boolean", "__example__": false }
+      },
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          { "type": "TextHeading", "text": "${data.event_title}" },
+          { "type": "TextBody", "text": "${data.error_message}", "visible": "${data.has_error}" },
+          {
+            "type": "Form",
+            "name": "pick",
+            "children": [
+              {
+                "type": "RadioButtonsGroup",
+                "name": "tier",
+                "label": "Ticket type",
+                "required": true,
+                "data-source": "${data.tiers}"
+              },
+              {
+                "type": "Dropdown",
+                "name": "qty",
+                "label": "How many?",
+                "required": true,
+                "data-source": "${data.quantities}"
+              },
+              {
+                "type": "Footer",
+                "label": "Hold my tickets",
+                "on-click-action": {
+                  "name": "data_exchange",
+                  "payload": { "ticket_type_id": "${form.tier}", "quantity": "${form.qty}" }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "SUCCESS",
+      "title": "Tickets held",
+      "terminal": true,
+      "success": true,
+      "data": {},
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          { "type": "TextHeading", "text": "Your tickets are held for 10 minutes" },
+          { "type": "TextBody", "text": "Close this and tap Pay in the chat to finish." },
+          {
+            "type": "Footer",
+            "label": "Done",
+            "on-click-action": { "name": "complete", "payload": {} }
+          }
+        ]
+      }
+    }
+  ]
+}

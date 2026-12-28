@@ -1,0 +1,30 @@
+{
+  "name": "event-platform",
+  "private": true,
+  "packageManager": "pnpm@9.15.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "build:proto": "esbuild packages/layout/src/index.ts --bundle --format=iife --global-name=EPLayout --target=es2020 --minify --outfile=apps/web/prototype/builder/layout.js",
+    "build:wallet": "esbuild apps/web/prototype/wallet/entry.ts --bundle --format=iife --global-name=EPWallet --target=es2020 --minify --outfile=apps/web/prototype/wallet/wallet.js",
+    "dev:infra": "docker compose -f infra/local/docker-compose.yml up -d"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.17.0",
+    "@types/node": "^22.10.0",
+    "esbuild": "0.24.0",
+    "eslint": "^9.17.0",
+    "prettier": "^3.4.2",
+    "turbo": "^2.3.3",
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.18.0",
+    "vitest": "^3.2.4"
+  }
+}

@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Encore · My tickets</title>
+    <style>
+      :root {
+        --bg: #0c0a1d;
+        --text: #f4f1ff;
+        --muted: #a59fc9;
+        --dim: #6f6996;
+        --line: rgba(255, 255, 255, 0.1);
+        --pink: #ff4fd8;
+        --violet: #7b5cff;
+        --cyan: #3de0ff;
+        --lime: #b6ff5c;
+        --amber: #ffb547;
+        --wa: #25d366;
+        --font: "Segoe UI Variable Display", "Segoe UI", "Inter", system-ui, sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+      }
+      body {
+        font-family: var(--font);
+        color: var(--text);
+        background: var(--bg);
+        display: grid;
+        place-items: center;
+        padding: 28px 12px;
+        -webkit-font-smoothing: antialiased;
+      }
+      .aurora {
+        position: fixed;
+        inset: -20%;
+        pointer-events: none;
+        filter: blur(90px);
+        opacity: 0.5;
+        z-index: 0;
+      }
+      .aurora span {
+        position: absolute;
+        border-radius: 50%;
+        mix-blend-mode: screen;
+        animation: drift 20s ease-in-out infinite alternate;
+      }
+      .aurora span:nth-child(1) {
+        width: 60vw;
+        height: 60vw;
+        left: -10%;
+        top: -10%;
+        background: radial-gradient(circle, var(--pink), transparent 65%);
+      }
+      .aurora span:nth-child(2) {
+        width: 60vw;
+        height: 60vw;
+        right: -10%;
+        bottom: -10%;
+        background: radial-gradient(circle, var(--violet), transparent 65%);
+        animation-duration: 26s;
+      }
+      @keyframes drift {
+        to {
+          transform: translate(5vw, -4vw) scale(1.15);
+        }
+      }
+
+      .phone {
+        position: relative;
+        z-index: 1;
+        width: 390px;
+        max-width: 100%;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin: 0 6px 16px;
+      }
+      header h1 {
+        margin: 0;
+        font-size: 28px;
+        letter-spacing: -0.03em;
+      }
+      header small {
+        display: block;
+        color: var(--muted);
+        font-size: 13px;
+        margin-top: 2px;
+      }
+      .badge {
+        font-size: 11.5px;
+        font-weight: 700;
+        padding: 6px 10px;
+        border-radius: 99px;
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+        background: rgba(182, 255, 92, 0.12);
+        color: var(--lime);
+        border: 1px solid rgba(182, 255, 92, 0.35);
+      }
+      .badge::before {
+        content: "";
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: currentColor;
+        box-shadow: 0 0 10px currentColor;
+      }
+      .badge.off {
+        color: var(--amber);
+        background: rgba(255, 181, 71, 0.12);
+        border-color: rgba(255, 181, 71, 0.35);
+      }
+
+      .rail {
+        display: flex;
+        gap: 14px;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        padding: 4px 6px 18px;
+        scrollbar-width: none;
+      }
+      .rail::-webkit-scrollbar {
+        display: none;
+      }
+      .ticket {
+        flex: 0 0 100%;
+        scroll-snap-align: center;
+        border-radius: 28px;
+        overflow: hidden;
+        position: relative;
+        background: linear-gradient(170deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.04));
+        border: 1px solid var(--line);
+        backdrop-filter: blur(20px);
+        box-shadow: 0 30px 80px -30px var(--accent, var(--pink));
+      }
+      .art {
+        height: 150px;
+        position: relative;
+        overflow: hidden;
+      }
+      .art svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .art .when {
+        position: absolute;
+        left: 18px;
+        bottom: 14px;
+        font-size: 12.5px;
+        font-weight: 700;
+        padding: 6px 10px;
+        border-radius: 99px;
+        background: rgba(12, 10, 29, 0.6);
+        backdrop-filter: blur(8px);
+      }
+      .body {
+        padding: 18px 20px 6px;
+      }
+      .org {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      h2 {
+        margin: 4px 0 6px;
+        font-size: 24px;
+        letter-spacing: -0.03em;
+        line-height: 1.1;
+      }
+      .meta {
+        display: flex;
+        gap: 14px;
+        flex-wrap: wrap;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .meta b {
+        color: var(--text);
+        font-weight: 600;
+      }
+      .perf {
+        position: relative;
+        height: 26px;
+        margin: 10px 0 0;
+      }
+      .perf::before {
+        content: "";
+        position: absolute;
+        left: 22px;
+        right: 22px;
+        top: 50%;
+        border-top: 2px dashed rgba(255, 255, 255, 0.18);
+      }
+      .perf i {
+        position: absolute;
+        top: 0;
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: var(--bg);
+        border: 1px solid var(--line);
+      }
+      .perf i:first-child {
+        left: -14px;
+      }
+      .perf i:last-child {
+        right: -14px;
+      }
+
+      .qrwrap {
+        display: grid;
+        place-items: center;
+        padding: 8px 0 18px;
+      }
+      .ring {
+        position: relative;
+        width: 262px;
+        height: 262px;
+        display: grid;
+        place-items: center;
+      }
+      .ring svg.prog {
+        position: absolute;
+        inset: 0;
+        transform: rotate(-90deg);
+      }
+      .qr {
+        position: relative;
+        width: 224px;
+        height: 224px;
+        border-radius: 22px;
+        background: #fff;
+        padding: 12px;
+        overflow: hidden;
+      }
+      .qr canvas {
+        width: 100% !important;
+        height: 100% !important;
+        display: block;
+        image-rendering: pixelated;
+      }
+      /* moving sheen = a live screen, not a screenshot */
+      .qr::after {
+        content: "";
+        position: absolute;
+        inset: -40%;
+        background: linear-gradient(
+          115deg,
+          transparent 40%,
+          rgba(255, 79, 216, 0.18) 48%,
+          rgba(61, 224, 255, 0.18) 52%,
+          transparent 60%
+        );
+        animation: sheen 3.2s linear infinite;
+      }
+      @keyframes sheen {
+        from {
+          transform: translateX(-60%);
+        }
+        to {
+          transform: translateX(60%);
+        }
+      }
+      .qr.flip {
+        animation: flip 0.5s ease;
+      }
+      @keyframes flip {
+        0% {
+          transform: rotateY(0);
+        }
+        50% {
+          transform: rotateY(90deg);
+        }
+        100% {
+          transform: rotateY(0);
+        }
+      }
+      .live {
+        margin-top: 12px;
+        font-size: 13px;
+        color: var(--muted);
+        text-align: center;
+      }
+      .live b {
+        color: var(--text);
+        font-variant-numeric: tabular-nums;
+      }
+      .code {
+        font-family: ui-monospace, Consolas, monospace;
+        letter-spacing: 0.18em;
+        font-size: 15px;
+        color: var(--text);
+        margin-top: 6px;
+        text-align: center;
+      }
+      .locked {
+        width: 224px;
+        height: 224px;
+        border-radius: 22px;
+        display: grid;
+        place-items: center;
+        text-align: center;
+        padding: 20px;
+        background: rgba(0, 0, 0, 0.3);
+        border: 1px dashed var(--line);
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.5;
+      }
+
+      .actions {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+        padding: 0 20px 20px;
+      }
+      .actions button {
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.07);
+        color: var(--text);
+        font: inherit;
+        font-size: 12.5px;
+        font-weight: 600;
+        padding: 12px 6px;
+        border-radius: 16px;
+        cursor: pointer;
+        display: grid;
+        gap: 6px;
+        place-items: center;
+      }
+      .actions button:hover {
+        background: rgba(255, 255, 255, 0.12);
+      }
+      .actions svg {
+        width: 20px;
+        height: 20px;
+      }
+      .dots {
+        display: flex;
+        justify-content: center;
+        gap: 8px;
+      }
+      .dots i {
+        width: 8px;
+        height: 8px;
+        border-radius: 99px;
+        background: rgba(255, 255, 255, 0.25);
+        transition: 0.3s;
+      }
+      .dots i.on {
+        width: 26px;
+        background: linear-gradient(90deg, var(--pink), var(--violet));
+      }
+      .brightness {
+        text-align: center;
+        color: var(--dim);
+        font-size: 12px;
+        margin-top: 14px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::after {
+          animation: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="aurora" aria-hidden="true"><span></span><span></span></div>
+    <main class="phone">
+      <header>
+        <div>
+          <h1>My tickets</h1>
+          <small id="sub">2 upcoming</small>
+        </div>
+        <span class="badge" id="net">Works offline</span>
+      </header>
+      <div class="rail" id="rail" aria-live="polite"></div>
+      <div class="dots" id="dots" aria-hidden="true"></div>
+      <p class="brightness">
+        Turn your screen brightness up at the gate. The code changes every few seconds, so
+        screenshots will not scan.
+      </p>
+    </main>
+
+    <script src="./wallet.js"></script>
+    <script>
+      (async () => {
+        const W = window.EPWallet;
+        const $ = (id) => document.getElementById(id);
+        const qs = new URLSearchParams(location.search);
+        const api = qs.get("api"),
+          token = qs.get("token");
+
+        function b64url(bytes) {
+          let s = "";
+          for (const b of bytes) s += String.fromCharCode(b);
+          return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+        }
+        const demoSecret = () => b64url(crypto.getRandomValues(new Uint8Array(32)));
+        const soon = (h) => new Date(Date.now() + h * 3600_000).toISOString();
+
+        // Demo data unless ?api=…&token=… is given. Seeds are cached so codes keep working offline.
+        let tickets = [
+          {
+            id: crypto.randomUUID(),
+            event: "Amapiano Under the Stars",
+            organizer: "Thandi Live",
+            venue: "Kirstenbosch, Cape Town",
+            startsAt: soon(20),
+            ticketType: "General",
+            seat: null,
+            code: "7KQ2M9PX4T",
+            rotatingQr: true,
+            accent: "#ff4fd8",
+            art: "music",
+          },
+          {
+            id: crypto.randomUUID(),
+            event: "Soweto Derby Fan Zone",
+            organizer: "Kasi Sports",
+            venue: "FNB Stadium, Johannesburg",
+            startsAt: soon(24 * 6),
+            ticketType: "Stand 104",
+            seat: "104 Row C Seat 12",
+            code: "N3W8JH2Q5R",
+            rotatingQr: false,
+            accent: "#b6ff5c",
+            art: "sport",
+          },
+        ];
+        const seeds = JSON.parse(localStorage.getItem("ep.seeds") || "{}");
+        if (api && token) {
+          try {
+            const r = await fetch(`${api}/v1/me/tickets`, {
+              headers: { authorization: `Bearer ${token}` },
+            });
+            const j = await r.json();
+            tickets = j.upcoming.map((x, i) => ({
+              ...x,
+              accent: ["#ff4fd8", "#3de0ff", "#b6ff5c", "#ffb547"][i % 4],
+              art: i % 2 ? "sport" : "music",
+            }));
+            for (const tk of tickets.filter((x) => x.rotatingQr && !seeds[x.id])) {
+              const s = await (
+                await fetch(`${api}/v1/me/tickets/${tk.id}/qr-seed`, {
+                  headers: { authorization: `Bearer ${token}` },
+                })
+              ).json();
+              if (s.secret) seeds[tk.id] = { secret: s.secret, periodSec: s.periodSec };
+            }
+            localStorage.setItem("ep.seeds", JSON.stringify(seeds));
+          } catch {
+            /* offline: use cached seeds */
+          }
+        } else {
+          for (const tk of tickets)
+            if (tk.rotatingQr && !seeds[tk.id])
+              seeds[tk.id] = { secret: demoSecret(), periodSec: 20 };
+        }
+
+        const art = (kind, accent, id) => {
+          const g = `g${id.slice(0, 6)}`;
+          const shapes =
+            kind === "sport"
+              ? Array.from(
+                  { length: 6 },
+                  (_, i) =>
+                    `<ellipse cx="195" cy="190" rx="${60 + i * 40}" ry="${40 + i * 26}" fill="none" stroke="${accent}" stroke-opacity="${0.9 - i * 0.13}" stroke-width="3"/>`,
+                ).join("")
+              : Array.from(
+                  { length: 7 },
+                  (_, i) =>
+                    `<circle cx="290" cy="80" r="${16 + i * 22}" fill="none" stroke="${i % 2 ? accent : "#7b5cff"}" stroke-opacity="${0.8 - i * 0.1}" stroke-width="3"/>`,
+                ).join("") +
+                Array.from(
+                  { length: 18 },
+                  (_, i) =>
+                    `<rect x="${14 + i * 12}" y="${150 - (20 + ((i * 37) % 80))}" width="7" height="${20 + ((i * 37) % 80)}" rx="3" fill="${i % 3 ? accent : "#fff"}" fill-opacity=".85"/>`,
+                ).join("");
+          return `<svg viewBox="0 0 390 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#1b0b3a"/><stop offset="1" stop-color="${accent}" stop-opacity=".45"/></linearGradient></defs><rect width="390" height="150" fill="#120a2a"/><rect width="390" height="150" fill="url(#${g})"/>${shapes}</svg>`;
+        };
+        const when = (d) =>
+          new Date(d).toLocaleString("en-ZA", {
+            weekday: "short",
+            day: "numeric",
+            month: "short",
+            hour: "2-digit",
+            minute: "2-digit",
+          });
+        const R = 120,
+          C = 2 * Math.PI * R;
+        const icon = {
+          wa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 20l1.3-3.9A8 8 0 1 1 9.6 19z"/></svg>',
+          send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12l16-8-6 16-3-7z"/></svg>',
+          resell:
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h13l-3-3M20 17H7l3 3"/></svg>',
+        };
+
+        $("sub").textContent = `${tickets.length} upcoming`;
+        $("rail").innerHTML = tickets
+          .map(
+            (tk) => `
+    <article class="ticket" style="--accent:${tk.accent}" aria-label="${tk.event} ticket">
+      <div class="art">${art(tk.art, tk.accent, tk.id)}<span class="when">${when(tk.startsAt)}</span></div>
+      <div class="body">
+        <div class="org">${tk.organizer}</div>
+        <h2>${tk.event}</h2>
+        <div class="meta"><span>${tk.venue ?? ""}</span><span><b>${tk.ticketType}</b></span>${tk.seat ? `<span><b>${tk.seat}</b></span>` : ""}</div>
+      </div>
+      <div class="perf"><i></i><i></i></div>
+      <div class="qrwrap">
+        ${
+          tk.rotatingQr && seeds[tk.id]
+            ? `
+        <div class="ring">
+          <svg class="prog" viewBox="0 0 262 262"><defs><linearGradient id="rg${tk.id.slice(0, 6)}" x1="0" x2="1"><stop offset="0" stop-color="#ff4fd8"/><stop offset="1" stop-color="#3de0ff"/></linearGradient></defs>
+            <circle cx="131" cy="131" r="${R}" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="6"/>
+            <circle data-arc="${tk.id}" cx="131" cy="131" r="${R}" fill="none" stroke="url(#rg${tk.id.slice(0, 6)})" stroke-width="6" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="0"/></svg>
+          <div class="qr" data-qr="${tk.id}"><canvas></canvas></div>
+        </div>
+        <div class="live">Live code · changes in <b data-left="${tk.id}">–</b>s</div>`
+            : `
+        <div class="locked">🔒 Your live QR code appears 72 hours before the event.<br/><br/>It will work even without signal.</div>`
+        }
+        <div class="code">${tk.code}</div>
+      </div>
+      <div class="actions">
+        <button type="button">${icon.wa}Send to WhatsApp</button>
+        <button type="button">${icon.send}Transfer</button>
+        <button type="button">${icon.resell}Resell</button>
+      </div>
+    </article>`,
+          )
+          .join("");
+        $("dots").innerHTML = tickets.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("");
+        $("rail").addEventListener("scroll", () => {
+          const i = Math.round($("rail").scrollLeft / $("rail").clientWidth);
+          [...$("dots").children].forEach((d, k) => d.classList.toggle("on", k === i));
+        });
+
+        const lastPayload = {};
+        async function tick() {
+          const now = Date.now();
+          for (const tk of tickets) {
+            const s = seeds[tk.id];
+            if (!s || !tk.rotatingQr) continue;
+            const left = W.qrSecondsLeft(now, s.periodSec);
+            const el = document.querySelector(`[data-left="${tk.id}"]`);
+            if (el) el.textContent = left;
+            const arc = document.querySelector(`[data-arc="${tk.id}"]`);
+            if (arc) arc.setAttribute("stroke-dashoffset", String(C * (1 - left / s.periodSec)));
+            const payload = await W.rotatingPayload(s.secret, tk.id, now, s.periodSec);
+            if (payload !== lastPayload[tk.id]) {
+              lastPayload[tk.id] = payload;
+              const box = document.querySelector(`[data-qr="${tk.id}"]`);
+              await W.QRCode.toCanvas(box.querySelector("canvas"), payload, {
+                margin: 0,
+                width: 400,
+                errorCorrectionLevel: "M",
+                color: { dark: "#0c0a1d", light: "#ffffff" },
+              });
+              box.classList.remove("flip");
+              void box.offsetWidth;
+              box.classList.add("flip");
+            }
+          }
+        }
+        await tick();
+        setInterval(tick, 1000);
+        const net = () => {
+          $("net").textContent = navigator.onLine ? "Works offline" : "Offline · codes still live";
+          $("net").classList.toggle("off", !navigator.onLine);
+        };
+        addEventListener("online", net);
+        addEventListener("offline", net);
+        net();
+      })();
+    </script>
+  </body>
+</html>

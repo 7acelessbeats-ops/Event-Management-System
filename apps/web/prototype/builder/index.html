@@ -1,0 +1,1994 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Encore · Seat map builder</title>
+    <style>
+      :root {
+        --bg: #0c0a1d;
+        --panel: rgba(255, 255, 255, 0.055);
+        --panel-2: rgba(255, 255, 255, 0.09);
+        --line: rgba(255, 255, 255, 0.1);
+        --text: #f4f1ff;
+        --muted: #a59fc9;
+        --dim: #6f6996;
+        --pink: #ff4fd8;
+        --violet: #7b5cff;
+        --cyan: #3de0ff;
+        --lime: #b6ff5c;
+        --amber: #ffb547;
+        --red: #ff5c7a;
+        --font: "Segoe UI Variable Display", "Segoe UI", "Inter", system-ui, sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+      }
+      body {
+        font-family: var(--font);
+        color: var(--text);
+        background: var(--bg);
+        -webkit-font-smoothing: antialiased;
+      }
+      .aurora {
+        position: fixed;
+        inset: -20%;
+        pointer-events: none;
+        filter: blur(90px);
+        opacity: 0.35;
+        z-index: 0;
+      }
+      .aurora span {
+        position: absolute;
+        border-radius: 50%;
+        mix-blend-mode: screen;
+      }
+      .aurora span:nth-child(1) {
+        width: 40vw;
+        height: 40vw;
+        left: 0;
+        top: 0;
+        background: radial-gradient(circle, var(--pink), transparent 65%);
+      }
+      .aurora span:nth-child(2) {
+        width: 50vw;
+        height: 50vw;
+        right: 0;
+        bottom: 0;
+        background: radial-gradient(circle, var(--violet), transparent 65%);
+      }
+
+      .app {
+        position: relative;
+        z-index: 1;
+        display: grid;
+        grid-template-columns: 76px 1fr 340px;
+        grid-template-rows: 64px 1fr;
+        height: 100vh;
+        gap: 14px;
+        padding: 14px;
+      }
+      .glass {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        backdrop-filter: blur(22px) saturate(140%);
+      }
+
+      header {
+        grid-column: 1 / -1;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 0 16px;
+      }
+      .brand-mark {
+        width: 36px;
+        height: 36px;
+        border-radius: 11px;
+        background: conic-gradient(
+          from 210deg,
+          var(--pink),
+          var(--violet),
+          var(--cyan),
+          var(--pink)
+        );
+        box-shadow: 0 8px 26px -6px var(--pink);
+      }
+      header h1 {
+        font-size: 18px;
+        margin: 0;
+        letter-spacing: -0.02em;
+      }
+      header .crumb {
+        font-size: 12px;
+        color: var(--dim);
+      }
+      header .crumb b {
+        color: var(--pink);
+        font-weight: 600;
+      }
+      .layout-name {
+        background: transparent;
+        border: 1px solid transparent;
+        color: var(--text);
+        font: inherit;
+        font-size: 15px;
+        font-weight: 600;
+        padding: 6px 10px;
+        border-radius: 10px;
+        width: 260px;
+      }
+      .layout-name:hover,
+      .layout-name:focus {
+        border-color: var(--line);
+        background: rgba(0, 0, 0, 0.25);
+        outline: none;
+      }
+      .spacer {
+        flex: 1;
+      }
+      .templates {
+        display: flex;
+        gap: 6px;
+        padding: 4px;
+        border-radius: 14px;
+        background: rgba(0, 0, 0, 0.25);
+        border: 1px solid var(--line);
+      }
+      .templates button {
+        border: 0;
+        background: none;
+        color: var(--muted);
+        font: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        padding: 7px 12px;
+        border-radius: 10px;
+        cursor: pointer;
+      }
+      .templates button:hover {
+        color: var(--text);
+        background: var(--panel-2);
+      }
+      .btn {
+        border: 0;
+        cursor: pointer;
+        font: inherit;
+        font-weight: 600;
+        font-size: 13px;
+        border-radius: 12px;
+        padding: 10px 16px;
+        color: #fff;
+        background: linear-gradient(90deg, var(--pink), var(--violet));
+        box-shadow: 0 10px 24px -10px var(--pink);
+      }
+      .btn.ghost {
+        background: var(--panel-2);
+        box-shadow: none;
+        border: 1px solid var(--line);
+      }
+      .btn:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+      .version {
+        font-size: 12px;
+        color: var(--muted);
+        padding: 6px 10px;
+        border-radius: 99px;
+        background: rgba(0, 0, 0, 0.25);
+        border: 1px solid var(--line);
+      }
+
+      /* tool rail */
+      .rail {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        padding: 12px 0;
+      }
+      .tool {
+        width: 50px;
+        height: 50px;
+        border-radius: 15px;
+        border: 1px solid transparent;
+        background: none;
+        color: var(--muted);
+        cursor: pointer;
+        display: grid;
+        place-items: center;
+        position: relative;
+      }
+      .tool svg {
+        width: 22px;
+        height: 22px;
+      }
+      .tool:hover {
+        background: var(--panel-2);
+        color: var(--text);
+      }
+      .tool[aria-pressed="true"] {
+        color: #fff;
+        background: linear-gradient(135deg, rgba(255, 79, 216, 0.35), rgba(123, 92, 255, 0.3));
+        border-color: rgba(255, 79, 216, 0.5);
+        box-shadow: 0 0 22px -6px var(--pink);
+      }
+      .tool .k {
+        position: absolute;
+        right: 4px;
+        bottom: 3px;
+        font-size: 9px;
+        color: var(--dim);
+      }
+      .rail hr {
+        width: 34px;
+        border: 0;
+        border-top: 1px solid var(--line);
+        margin: 6px 0;
+      }
+
+      /* stage */
+      .stage {
+        position: relative;
+        overflow: hidden;
+        border-radius: 20px;
+        border: 1px solid var(--line);
+        background:
+          radial-gradient(1200px 600px at 50% 0%, rgba(123, 92, 255, 0.16), transparent 60%),
+          rgba(8, 6, 22, 0.75);
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+      }
+      .hud {
+        position: absolute;
+        left: 14px;
+        bottom: 14px;
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .hud .pill {
+        font-size: 12px;
+        color: var(--muted);
+        padding: 7px 12px;
+        border-radius: 99px;
+        background: rgba(0, 0, 0, 0.45);
+        border: 1px solid var(--line);
+        font-variant-numeric: tabular-nums;
+      }
+      .hud button {
+        width: 34px;
+        height: 34px;
+        border-radius: 11px;
+        border: 1px solid var(--line);
+        background: rgba(0, 0, 0, 0.45);
+        color: var(--text);
+        font-size: 16px;
+        cursor: pointer;
+      }
+      .legend {
+        position: absolute;
+        right: 14px;
+        bottom: 14px;
+        display: flex;
+        gap: 12px;
+        font-size: 11.5px;
+        color: var(--muted);
+        padding: 8px 12px;
+        border-radius: 99px;
+        background: rgba(0, 0, 0, 0.45);
+        border: 1px solid var(--line);
+      }
+      .legend i {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        margin-right: 5px;
+        vertical-align: -1px;
+      }
+      .hint {
+        position: absolute;
+        left: 50%;
+        top: 14px;
+        transform: translateX(-50%);
+        font-size: 12.5px;
+        color: var(--muted);
+        padding: 8px 14px;
+        border-radius: 99px;
+        background: rgba(0, 0, 0, 0.45);
+        border: 1px solid var(--line);
+        white-space: nowrap;
+      }
+      .hint b {
+        color: var(--text);
+      }
+
+      /* side panel */
+      .side {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .tabs {
+        display: flex;
+        gap: 4px;
+        padding: 10px;
+        border-bottom: 1px solid var(--line);
+      }
+      .tabs button {
+        flex: 1;
+        border: 0;
+        background: none;
+        color: var(--muted);
+        font: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        padding: 9px 6px;
+        border-radius: 11px;
+        cursor: pointer;
+      }
+      .tabs button[aria-selected="true"] {
+        color: #fff;
+        background: linear-gradient(90deg, var(--pink), var(--violet));
+      }
+      .tabs .badge {
+        display: inline-block;
+        min-width: 18px;
+        padding: 0 5px;
+        margin-left: 4px;
+        border-radius: 99px;
+        font-size: 11px;
+        background: var(--red);
+        color: #fff;
+      }
+      .tabs .badge.ok {
+        background: var(--lime);
+        color: #142400;
+      }
+      .pane {
+        padding: 16px;
+        overflow: auto;
+        flex: 1;
+        display: none;
+      }
+      .pane.on {
+        display: block;
+      }
+      .pane h3 {
+        margin: 0 0 10px;
+        font-size: 13px;
+        color: var(--muted);
+        font-weight: 600;
+        letter-spacing: 0.02em;
+      }
+      .card {
+        padding: 14px;
+        border-radius: 16px;
+        background: rgba(0, 0, 0, 0.22);
+        border: 1px solid var(--line);
+        margin-bottom: 14px;
+      }
+      .field {
+        display: grid;
+        gap: 6px;
+        margin-bottom: 10px;
+        font-size: 12.5px;
+        color: var(--muted);
+      }
+      .field input,
+      .field select {
+        width: 100%;
+        background: rgba(0, 0, 0, 0.3);
+        border: 1px solid var(--line);
+        color: var(--text);
+        font: inherit;
+        font-size: 14px;
+        padding: 9px 11px;
+        border-radius: 11px;
+      }
+      .field input:focus,
+      .field select:focus {
+        outline: none;
+        border-color: var(--pink);
+        box-shadow: 0 0 0 3px rgba(255, 79, 216, 0.18);
+      }
+      .row2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .stat {
+        padding: 12px;
+        border-radius: 14px;
+        background: rgba(0, 0, 0, 0.22);
+        border: 1px solid var(--line);
+      }
+      .stat b {
+        display: block;
+        font-size: 22px;
+        letter-spacing: -0.02em;
+        font-variant-numeric: tabular-nums;
+      }
+      .stat small {
+        color: var(--muted);
+        font-size: 11.5px;
+      }
+      .stat.big {
+        grid-column: 1 / -1;
+        background: linear-gradient(135deg, rgba(255, 79, 216, 0.22), rgba(123, 92, 255, 0.16));
+      }
+      .stat.big b {
+        font-size: 30px;
+      }
+      .issues {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 8px;
+      }
+      .issues li button {
+        width: 100%;
+        text-align: left;
+        border: 1px solid rgba(255, 92, 122, 0.35);
+        background: rgba(255, 92, 122, 0.1);
+        color: var(--text);
+        font: inherit;
+        font-size: 13px;
+        padding: 10px 12px;
+        border-radius: 12px;
+        cursor: pointer;
+      }
+      .issues li button:hover {
+        background: rgba(255, 92, 122, 0.2);
+      }
+      .ok-msg {
+        font-size: 13px;
+        color: var(--lime);
+        padding: 12px;
+        border-radius: 12px;
+        background: rgba(182, 255, 92, 0.08);
+        border: 1px solid rgba(182, 255, 92, 0.25);
+      }
+      .attr-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .attr-grid button {
+        border: 1px solid var(--line);
+        background: var(--panel-2);
+        color: var(--text);
+        font: inherit;
+        font-size: 12.5px;
+        padding: 10px;
+        border-radius: 12px;
+        cursor: pointer;
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .attr-grid button i {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+      }
+      .muted {
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.5;
+      }
+      details.area {
+        border-radius: 12px;
+        background: rgba(0, 0, 0, 0.22);
+        border: 1px solid var(--line);
+        margin-bottom: 8px;
+      }
+      details.area summary {
+        padding: 10px 12px;
+        cursor: pointer;
+        font-size: 13.5px;
+        font-weight: 600;
+      }
+      details.area summary span {
+        color: var(--muted);
+        font-weight: 400;
+      }
+      details.area ul {
+        margin: 0;
+        padding: 0 12px 12px 28px;
+        font-size: 12.5px;
+        color: var(--muted);
+      }
+      .sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+      }
+      :focus-visible {
+        outline: 2px solid var(--cyan);
+        outline-offset: 2px;
+      }
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: 26px;
+        transform: translate(-50%, 30px);
+        opacity: 0;
+        transition: 0.3s;
+        z-index: 9;
+        font-size: 13px;
+        padding: 10px 16px;
+        border-radius: 99px;
+        background: #1d1840;
+        border: 1px solid var(--line);
+      }
+      .toast.on {
+        transform: translate(-50%, 0);
+        opacity: 1;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="aurora" aria-hidden="true"><span></span><span></span></div>
+
+    <div class="app">
+      <header class="glass">
+        <div class="brand-mark" aria-hidden="true"></div>
+        <div>
+          <div class="crumb"><b>Harbour Arena</b> / Main Hall / Seat maps</div>
+          <label class="sr" for="name">Layout name</label>
+          <input id="name" class="layout-name" value="Concert — seated + floor" />
+        </div>
+        <div class="spacer"></div>
+        <div class="templates" role="group" aria-label="Start from a template">
+          <button type="button" data-tpl="stadium">Stadium</button>
+          <button type="button" data-tpl="gala">Gala dinner</button>
+          <button type="button" data-tpl="club">Club night</button>
+          <button type="button" data-tpl="theatre">Theatre</button>
+          <button type="button" data-tpl="stress">80k stress</button>
+        </div>
+        <button class="btn ghost" id="undo" type="button" title="Undo (Ctrl+Z)">↶ Undo</button>
+        <button class="btn ghost" id="redo" type="button" title="Redo (Ctrl+Shift+Z)">
+          ↷ Redo
+        </button>
+        <span class="version" id="version">Unsaved · v0</span>
+        <button class="btn" id="save" type="button">Save version</button>
+      </header>
+
+      <nav class="rail glass" aria-label="Tools">
+        <button class="tool" data-tool="select" aria-pressed="true" title="Select and move (V)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M5 3l14 8-6 2-2 6z" /></svg
+          ><span class="k">V</span>
+        </button>
+        <button class="tool" data-tool="seats" aria-pressed="false" title="Pick seats (S)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="6" cy="7" r="2" />
+            <circle cx="12" cy="7" r="2" />
+            <circle cx="18" cy="7" r="2" />
+            <circle cx="6" cy="14" r="2" />
+            <circle cx="12" cy="14" r="2" fill="currentColor" />
+            <circle cx="18" cy="14" r="2" fill="currentColor" />
+            <path d="M3 20h18" stroke-dasharray="2 2" /></svg
+          ><span class="k">S</span>
+        </button>
+        <button class="tool" data-tool="pan" aria-pressed="false" title="Pan (H or hold Space)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path
+              d="M8 13V5a1.5 1.5 0 0 1 3 0v6m0-1V4a1.5 1.5 0 0 1 3 0v6m0-1V6a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-3l-3-5a1.5 1.5 0 0 1 2.5-1.5L8 14"
+            /></svg
+          ><span class="k">H</span>
+        </button>
+        <hr />
+        <button class="tool" data-add="block" title="Add seating block (B)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 9c5-4 13-4 18 0M5 13c4-3 10-3 14 0M7 17c3-2 7-2 10 0" /></svg
+          ><span class="k">B</span>
+        </button>
+        <button class="tool" data-add="tables" title="Add tables (T)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="5" />
+            <circle cx="12" cy="3.5" r="1.5" />
+            <circle cx="12" cy="20.5" r="1.5" />
+            <circle cx="3.5" cy="12" r="1.5" />
+            <circle cx="20.5" cy="12" r="1.5" /></svg
+          ><span class="k">T</span>
+        </button>
+        <button class="tool" data-add="ga" title="Add standing zone (G)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 6l7-3 9 4-2 11-10 3-5-7z" stroke-dasharray="3 2" /></svg
+          ><span class="k">G</span>
+        </button>
+        <button class="tool" data-add="stage" title="Add stage">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="7" width="18" height="10" rx="2" />
+            <path d="M7 17v3M17 17v3" />
+          </svg>
+        </button>
+        <button class="tool" data-add="gate" title="Add gate">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 21V8l8-5 8 5v13M9 21v-7h6v7" />
+          </svg>
+        </button>
+      </nav>
+
+      <div class="stage" id="stage">
+        <canvas
+          id="cv"
+          aria-label="Seat map canvas. Use the Seats list tab for a text version."
+          role="img"
+        ></canvas>
+        <div class="hint" id="hint">
+          <b>Drag</b> to move · <b>Space</b> to pan · <b>Scroll</b> to zoom
+        </div>
+        <div class="hud">
+          <button type="button" id="zoomOut" aria-label="Zoom out">−</button>
+          <span class="pill" id="zoomPct">100%</span>
+          <button type="button" id="zoomIn" aria-label="Zoom in">+</button>
+          <button type="button" id="fit" aria-label="Fit to screen">⤢</button>
+          <span class="pill" id="fps">— fps</span>
+        </div>
+        <div class="legend" aria-hidden="true">
+          <span><i style="background: #c9c2ff"></i>Seat</span
+          ><span><i style="background: var(--cyan)"></i>Accessible</span>
+          <span><i style="background: var(--amber)"></i>Restricted</span
+          ><span><i style="background: #3a3458; border: 1px solid #6f6996"></i>Killed</span>
+          <span><i style="background: var(--pink)"></i>Selected</span>
+        </div>
+      </div>
+
+      <aside class="side glass" aria-label="Inspector">
+        <div class="tabs" role="tablist">
+          <button role="tab" aria-selected="true" data-pane="inspect">Inspect</button>
+          <button role="tab" aria-selected="false" data-pane="add">Add</button>
+          <button role="tab" aria-selected="false" data-pane="check">
+            Check<span class="badge ok" id="issueCount">0</span>
+          </button>
+          <button role="tab" aria-selected="false" data-pane="list">Seats list</button>
+        </div>
+
+        <section class="pane on" id="pane-inspect" aria-live="polite"></section>
+
+        <section class="pane" id="pane-add">
+          <div class="card" id="add-block">
+            <h3>Seating block</h3>
+            <div class="field">
+              <label for="b-label">Label</label><input id="b-label" value="101" />
+            </div>
+            <div class="row2">
+              <div class="field">
+                <label for="b-rows">Rows</label
+                ><input id="b-rows" type="number" min="1" max="300" value="12" />
+              </div>
+              <div class="field">
+                <label for="b-seats">Seats per row</label
+                ><input id="b-seats" type="number" min="1" max="500" value="20" />
+              </div>
+            </div>
+            <div class="row2">
+              <div class="field">
+                <label for="b-num">Seat numbers</label>
+                <select id="b-num">
+                  <option value="ltr">1 → n</option>
+                  <option value="rtl">n → 1</option>
+                  <option value="odd_even">Odd | Even</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="b-rowlbl">Row labels</label>
+                <select id="b-rowlbl">
+                  <option value="letters">A, B, C (no I)</option>
+                  <option value="numbers">1, 2, 3</option>
+                </select>
+              </div>
+            </div>
+            <div class="row2">
+              <div class="field">
+                <label for="b-curve">Curve (°)</label
+                ><input id="b-curve" type="number" min="0" max="120" value="20" />
+              </div>
+              <div class="field">
+                <label for="b-grow">Extra seats / row</label
+                ><input id="b-grow" type="number" min="0" max="10" value="1" />
+              </div>
+            </div>
+            <button class="btn" type="button" data-place="block">Place block</button>
+          </div>
+          <div class="card" id="add-tables">
+            <h3>Gala tables</h3>
+            <div class="row2">
+              <div class="field">
+                <label for="t-count">Tables</label
+                ><input id="t-count" type="number" min="1" max="200" value="12" />
+              </div>
+              <div class="field">
+                <label for="t-seats">Seats each</label
+                ><input id="t-seats" type="number" min="2" max="20" value="10" />
+              </div>
+            </div>
+            <div class="row2">
+              <div class="field">
+                <label for="t-per">Per row</label
+                ><input id="t-per" type="number" min="1" max="20" value="4" />
+              </div>
+              <div class="field">
+                <label for="t-prefix">Label prefix</label><input id="t-prefix" value="T" />
+              </div>
+            </div>
+            <button class="btn" type="button" data-place="tables">Place tables</button>
+          </div>
+          <div class="card" id="add-ga">
+            <h3>Standing zone</h3>
+            <div class="row2">
+              <div class="field">
+                <label for="g-label">Label</label><input id="g-label" value="Golden Circle" />
+              </div>
+              <div class="field">
+                <label for="g-cap">Capacity</label
+                ><input id="g-cap" type="number" min="1" value="1500" />
+              </div>
+            </div>
+            <button class="btn" type="button" data-place="ga">Place zone</button>
+          </div>
+        </section>
+
+        <section class="pane" id="pane-check">
+          <div class="stats" id="stats"></div>
+          <h3 style="margin-top: 16px">Problems</h3>
+          <div id="issues"></div>
+        </section>
+
+        <section class="pane" id="pane-list">
+          <p class="muted">A text version of the map, for screen readers and keyboard users.</p>
+          <div id="alist"></div>
+        </section>
+      </aside>
+    </div>
+    <div class="toast" id="toast" role="status"></div>
+
+    <script src="./layout.js"></script>
+    <script>
+      (() => {
+        const L = window.EPLayout;
+        const $ = (id) => document.getElementById(id);
+        const cv = $("cv"),
+          ctx = cv.getContext("2d");
+        const SEAT_R = 17;
+        const COLORS = {
+          seat: "#c9c2ff",
+          accessible: "#3de0ff",
+          restricted: "#ffb547",
+          killed: "#3a3458",
+          selected: "#ff4fd8",
+          issue: "#ff5c7a",
+          companion: "#5cf2c2",
+        };
+
+        // ------------------------------------------------------------------ state
+        let H = new L.History(L.emptyLayout(6000, 4000));
+        const view = { x: -200, y: -200, scale: 0.25 };
+        const sel = new Set(); // element ids
+        const seatSel = new Set(); // seat ids
+        let highlight = new Set(); // ids from a clicked issue
+        let tool = "select",
+          spaceDown = false,
+          drag = null,
+          savedVersion = 0,
+          dirty = false;
+        let validation = L.validateLayout(H.doc);
+
+        // ------------------------------------------------------------------ geometry
+        const rad = (d) => (d * Math.PI) / 180;
+        const toLocal = (el, wx, wy) => {
+          const c = Math.cos(rad(el.rotation)),
+            s = Math.sin(rad(el.rotation));
+          const dx = wx - el.x,
+            dy = wy - el.y;
+          return [dx * c + dy * s, -dx * s + dy * c];
+        };
+        const toWorld = (el, lx, ly) => {
+          const c = Math.cos(rad(el.rotation)),
+            s = Math.sin(rad(el.rotation));
+          return [el.x + lx * c - ly * s, el.y + lx * s + ly * c];
+        };
+        const boundsCache = new WeakMap();
+        function localBounds(el) {
+          let b = boundsCache.get(el);
+          if (b) return b;
+          let x0 = Infinity,
+            y0 = Infinity,
+            x1 = -Infinity,
+            y1 = -Infinity;
+          const add = (x, y) => {
+            x0 = Math.min(x0, x);
+            y0 = Math.min(y0, y);
+            x1 = Math.max(x1, x);
+            y1 = Math.max(y1, y);
+          };
+          if (el.type === "section") {
+            for (const r of el.rows) for (const s of r.seats) add(s.x, s.y);
+            x0 -= 60;
+            x1 += 30;
+            y0 -= 50;
+            y1 += 30;
+          } else if (el.type === "table") {
+            for (const s of el.seats) add(s.x, s.y);
+            add(-el.w / 2, -el.h / 2);
+            add(el.w / 2, el.h / 2);
+            x0 -= 24;
+            y0 -= 24;
+            x1 += 24;
+            y1 += 24;
+          } else if (el.type === "ga_zone") {
+            for (const [x, y] of el.points) add(x, y);
+          } else {
+            add(0, 0);
+            add(el.w, el.h);
+          }
+          if (!isFinite(x0)) {
+            x0 = y0 = -20;
+            x1 = y1 = 20;
+          }
+          b = { x0, y0, x1, y1 };
+          boundsCache.set(el, b);
+          return b;
+        }
+        function worldBounds(el) {
+          const b = localBounds(el);
+          const pts = [
+            [b.x0, b.y0],
+            [b.x1, b.y0],
+            [b.x1, b.y1],
+            [b.x0, b.y1],
+          ].map(([x, y]) => toWorld(el, x, y));
+          return {
+            x0: Math.min(...pts.map((p) => p[0])),
+            y0: Math.min(...pts.map((p) => p[1])),
+            x1: Math.max(...pts.map((p) => p[0])),
+            y1: Math.max(...pts.map((p) => p[1])),
+          };
+        }
+        const s2w = (sx, sy) => [sx / view.scale + view.x, sy / view.scale + view.y];
+        const eachSeat = (el, fn) => {
+          if (el.type === "section") for (const r of el.rows) for (const s of r.seats) fn(s, r);
+          else if (el.type === "table") for (const s of el.seats) fn(s, null);
+        };
+
+        // ------------------------------------------------------------------ drawing
+        let W = 0,
+          Hh = 0,
+          dpr = 1,
+          needs = true;
+        function resize() {
+          const r = cv.getBoundingClientRect();
+          dpr = Math.min(2, window.devicePixelRatio || 1);
+          W = r.width;
+          Hh = r.height;
+          cv.width = W * dpr;
+          cv.height = Hh * dpr;
+          needs = true;
+        }
+        function seatColor(s) {
+          if (highlight.has(s.id)) return COLORS.issue;
+          if (seatSel.has(s.id)) return COLORS.selected;
+          const a = s.attrs;
+          if (!a) return COLORS.seat;
+          if (a.killed) return COLORS.killed;
+          if (a.accessible) return COLORS.accessible;
+          if (a.companion) return COLORS.companion;
+          if (a.restrictedView || a.obstructed) return COLORS.restricted;
+          return COLORS.seat;
+        }
+        function roundRect(x, y, w, h, r) {
+          ctx.beginPath();
+          ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h);
+        }
+
+        function draw() {
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.clearRect(0, 0, W, Hh);
+          // dot grid
+          const step = 200 * view.scale >= 18 ? 200 : 1000;
+          const gs = step * view.scale;
+          if (gs >= 14) {
+            ctx.fillStyle = "rgba(255,255,255,.07)";
+            const ox = (-view.x * view.scale) % gs,
+              oy = (-view.y * view.scale) % gs;
+            for (let x = ox; x < W; x += gs)
+              for (let y = oy; y < Hh; y += gs) ctx.fillRect(x - 1, y - 1, 2, 2);
+          }
+          ctx.save();
+          ctx.scale(view.scale, view.scale);
+          ctx.translate(-view.x, -view.y);
+          const vx0 = view.x,
+            vy0 = view.y,
+            vx1 = view.x + W / view.scale,
+            vy1 = view.y + Hh / view.scale;
+          const off = drag && drag.kind === "move" ? drag : null;
+          const lod = SEAT_R * view.scale < 2.4;
+
+          for (const el0 of H.doc.elements) {
+            const moving = off && sel.has(el0.id);
+            const el = moving ? { ...el0, x: el0.x + off.dx, y: el0.y + off.dy } : el0;
+            const wb = worldBounds(el0);
+            const mx = moving ? off.dx : 0,
+              my = moving ? off.dy : 0;
+            if (wb.x1 + mx < vx0 || wb.x0 + mx > vx1 || wb.y1 + my < vy0 || wb.y0 + my > vy1)
+              continue; // cull
+            ctx.save();
+            ctx.translate(el.x, el.y);
+            ctx.rotate(rad(el.rotation));
+            const b = localBounds(el0);
+            const isSel = sel.has(el.id) || highlight.has(el.id);
+
+            if (el.type === "section" || el.type === "table") {
+              if (el.type === "table") {
+                const g = ctx.createRadialGradient(0, 0, 4, 0, 0, el.w / 2);
+                g.addColorStop(0, "rgba(255,181,71,.55)");
+                g.addColorStop(1, "rgba(255,79,216,.25)");
+                ctx.fillStyle = g;
+                ctx.strokeStyle = "rgba(255,255,255,.35)";
+                ctx.lineWidth = 3 / view.scale;
+                if (el.shape === "round") {
+                  ctx.beginPath();
+                  ctx.arc(0, 0, el.w / 2, 0, Math.PI * 2);
+                } else roundRect(-el.w / 2, -el.h / 2, el.w, el.h, 14);
+                ctx.fill();
+                ctx.stroke();
+              }
+              if (lod) {
+                ctx.lineCap = "round";
+                ctx.lineJoin = "round";
+                ctx.lineWidth = SEAT_R * 2;
+                ctx.strokeStyle = isSel ? "rgba(255,79,216,.85)" : "rgba(201,194,255,.62)";
+                if (el.type === "section") {
+                  ctx.beginPath();
+                  for (const r of el.rows)
+                    r.seats.forEach((s, i) => (i ? ctx.lineTo(s.x, s.y) : ctx.moveTo(s.x, s.y)));
+                  ctx.stroke();
+                } else {
+                  ctx.beginPath();
+                  ctx.arc(0, 0, el.w / 2 + 35, 0, Math.PI * 2);
+                  ctx.stroke();
+                }
+              } else {
+                const groups = new Map();
+                eachSeat(el, (s) => {
+                  const c = seatColor(s);
+                  let arr = groups.get(c);
+                  if (!arr) groups.set(c, (arr = []));
+                  arr.push(s);
+                });
+                for (const [c, arr] of groups) {
+                  ctx.beginPath();
+                  for (const s of arr) {
+                    ctx.moveTo(s.x + SEAT_R, s.y);
+                    ctx.arc(s.x, s.y, SEAT_R, 0, Math.PI * 2);
+                  }
+                  ctx.fillStyle = c;
+                  ctx.fill();
+                  if (c === COLORS.selected || c === COLORS.issue) {
+                    ctx.shadowColor = c;
+                    ctx.shadowBlur = 12;
+                    ctx.fill();
+                    ctx.shadowBlur = 0;
+                  }
+                }
+                if (view.scale > 0.35) {
+                  ctx.fillStyle = "rgba(12,10,29,.8)";
+                  ctx.font = "600 13px Segoe UI, sans-serif";
+                  ctx.textAlign = "center";
+                  ctx.textBaseline = "middle";
+                  eachSeat(el, (s) => ctx.fillText(s.label, s.x, s.y + 1));
+                }
+                if (el.type === "section" && view.scale > 0.12) {
+                  ctx.fillStyle = "rgba(165,159,201,.9)";
+                  ctx.font = "700 22px Segoe UI, sans-serif";
+                  ctx.textAlign = "right";
+                  ctx.textBaseline = "middle";
+                  for (const r of el.rows)
+                    if (r.seats[0])
+                      ctx.fillText(
+                        r.label,
+                        Math.min(...r.seats.map((s) => s.x)) - 32,
+                        r.seats[0].y,
+                      );
+                }
+              }
+              ctx.fillStyle = "#fff";
+              ctx.textAlign = "center";
+              ctx.textBaseline = "alphabetic";
+              ctx.font = `800 ${Math.max(28, 16 / view.scale)}px Segoe UI, sans-serif`;
+              if (el.type === "section") {
+                const lx = (b.x0 + b.x1) / 2,
+                  ly = b.y0 - 8,
+                  flip = el.rotation > 90 && el.rotation < 270;
+                ctx.save();
+                ctx.translate(lx, ly);
+                if (flip) {
+                  ctx.rotate(Math.PI);
+                  ctx.textBaseline = "top";
+                }
+                ctx.fillText(el.label, 0, 0);
+                ctx.restore();
+              } else ctx.fillText(el.label, 0, 10);
+            } else if (el.type === "ga_zone") {
+              const g = ctx.createLinearGradient(b.x0, b.y0, b.x1, b.y1);
+              g.addColorStop(0, "rgba(61,224,255,.28)");
+              g.addColorStop(1, "rgba(123,92,255,.28)");
+              ctx.beginPath();
+              el.points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+              ctx.closePath();
+              ctx.fillStyle = g;
+              ctx.fill();
+              ctx.setLineDash([18, 12]);
+              ctx.strokeStyle = "rgba(61,224,255,.8)";
+              ctx.lineWidth = (4 / view.scale) * 1.5;
+              ctx.stroke();
+              ctx.setLineDash([]);
+              ctx.fillStyle = "#fff";
+              ctx.textAlign = "center";
+              ctx.font = `800 ${Math.max(34, 18 / view.scale)}px Segoe UI, sans-serif`;
+              ctx.fillText(el.label, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2);
+              ctx.fillStyle = "rgba(255,255,255,.7)";
+              ctx.font = `600 ${Math.max(22, 12 / view.scale)}px Segoe UI, sans-serif`;
+              ctx.fillText(
+                `Standing · ${el.capacity.toLocaleString("en-ZA")}`,
+                (b.x0 + b.x1) / 2,
+                (b.y0 + b.y1) / 2 + Math.max(36, 20 / view.scale),
+              );
+            } else {
+              const isStage = el.type === "stage";
+              const g = ctx.createLinearGradient(0, 0, el.w, el.h);
+              g.addColorStop(0, isStage ? "#ff4fd8" : "#b6ff5c");
+              g.addColorStop(1, isStage ? "#7b5cff" : "#1fb98a");
+              roundRect(0, 0, el.w, el.h, 18);
+              ctx.fillStyle = g;
+              ctx.shadowColor = isStage ? "#ff4fd8" : "#b6ff5c";
+              ctx.shadowBlur = 40;
+              ctx.fill();
+              ctx.shadowBlur = 0;
+              ctx.fillStyle = isStage ? "#fff" : "#062a1d";
+              ctx.textAlign = "center";
+              ctx.textBaseline = "middle";
+              ctx.font = `900 ${Math.min(el.h * 0.5, Math.max(70, 16 / view.scale))}px Segoe UI, sans-serif`;
+              ctx.fillText((el.label || el.type).toUpperCase(), el.w / 2, el.h / 2);
+              ctx.textBaseline = "alphabetic";
+            }
+            if (isSel) {
+              ctx.setLineDash([(14 / view.scale) * 0.6, (10 / view.scale) * 0.6]);
+              ctx.lineWidth = 2.5 / view.scale;
+              ctx.strokeStyle = highlight.has(el.id) ? COLORS.issue : COLORS.selected;
+              ctx.shadowColor = ctx.strokeStyle;
+              ctx.shadowBlur = 16;
+              roundRect(b.x0 - 12, b.y0 - 12, b.x1 - b.x0 + 24, b.y1 - b.y0 + 24, 22);
+              ctx.stroke();
+              ctx.setLineDash([]);
+              ctx.shadowBlur = 0;
+            }
+            ctx.restore();
+          }
+          ctx.restore();
+          if (drag && drag.kind === "marquee") {
+            const x = Math.min(drag.sx, drag.cx),
+              y = Math.min(drag.sy, drag.cy),
+              w = Math.abs(drag.cx - drag.sx),
+              h = Math.abs(drag.cy - drag.sy);
+            ctx.fillStyle = "rgba(255,79,216,.12)";
+            ctx.strokeStyle = "rgba(255,79,216,.9)";
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([6, 4]);
+            ctx.fillRect(x, y, w, h);
+            ctx.strokeRect(x, y, w, h);
+            ctx.setLineDash([]);
+          }
+        }
+
+        // fps meter + render loop (draws only when something changed, or every frame while dragging)
+        let frames = 0,
+          last = performance.now();
+        function loop(t) {
+          if (needs || drag) {
+            draw();
+            needs = false;
+            frames++;
+          }
+          if (t - last > 1000) {
+            $("fps").textContent = frames
+              ? `${Math.round((frames * 1000) / (t - last))} fps`
+              : "idle";
+            frames = 0;
+            last = t;
+          }
+          requestAnimationFrame(loop);
+        }
+
+        // ------------------------------------------------------------------ hit testing
+        function hitElement(wx, wy) {
+          const els = H.doc.elements;
+          for (let i = els.length - 1; i >= 0; i--) {
+            const el = els[i];
+            const [lx, ly] = toLocal(el, wx, wy);
+            const b = localBounds(el);
+            if (lx >= b.x0 && lx <= b.x1 && ly >= b.y0 && ly <= b.y1) return el;
+          }
+          return null;
+        }
+        function hitSeat(wx, wy) {
+          const el = hitElement(wx, wy);
+          if (!el) return null;
+          const [lx, ly] = toLocal(el, wx, wy);
+          let found = null;
+          eachSeat(el, (s) => {
+            if (!found && (s.x - lx) ** 2 + (s.y - ly) ** 2 <= (SEAT_R + 4) ** 2) found = s;
+          });
+          return found;
+        }
+
+        // ------------------------------------------------------------------ commits
+        function commit(fn, msg) {
+          const before = H.doc;
+          H.apply(fn);
+          if (H.doc !== before) {
+            dirty = true;
+            afterChange();
+            if (msg) toast(msg);
+          }
+        }
+        let vTimer;
+        function afterChange() {
+          needs = true;
+          $("undo").disabled = !H.canUndo;
+          $("redo").disabled = !H.canRedo;
+          $("version").textContent = dirty
+            ? `Unsaved changes · v${savedVersion}`
+            : `Saved · v${savedVersion}`;
+          clearTimeout(vTimer);
+          vTimer = setTimeout(runValidation, 120);
+          renderInspector();
+        }
+        function runValidation() {
+          validation = L.validateLayout(H.doc);
+          const n = validation.issues.length;
+          const badge = $("issueCount");
+          badge.textContent = n;
+          badge.className = "badge" + (n ? "" : " ok");
+          const s = validation.stats || L.layoutStats(H.doc);
+          $("stats").innerHTML = `
+      <div class="stat big"><b>${s.totalCapacity.toLocaleString("en-ZA")}</b><small>Total capacity</small></div>
+      <div class="stat"><b>${s.sellableSeats.toLocaleString("en-ZA")}</b><small>Sellable seats</small></div>
+      <div class="stat"><b>${s.gaCapacity.toLocaleString("en-ZA")}</b><small>Standing</small></div>
+      <div class="stat"><b>${s.accessibleSeats}</b><small>Accessible</small></div>
+      <div class="stat"><b>${s.killedSeats}</b><small>Killed</small></div>
+      <div class="stat"><b>${s.sections}</b><small>Blocks</small></div>
+      <div class="stat"><b>${s.tables}</b><small>Tables</small></div>`;
+          $("issues").innerHTML = n
+            ? `<ul class="issues">${validation.issues.map((i, k) => `<li><button type="button" data-issue="${k}">⚠ ${esc(i.message)}</button></li>`).join("")}</ul>`
+            : `<div class="ok-msg">✓ No problems. This layout can be saved.</div>`;
+          $("save").disabled = n > 0;
+          renderList();
+        }
+        const esc = (s) =>
+          String(s).replace(
+            /[&<>"]/g,
+            (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c],
+          );
+
+        function renderList() {
+          const areas = L.toAccessibleList(H.doc);
+          $("alist").innerHTML = areas.length
+            ? areas
+                .map((a) => {
+                  const count =
+                    a.kind === "standing"
+                      ? `${a.capacity.toLocaleString("en-ZA")} standing`
+                      : `${a.rows.reduce((n, r) => n + r.seats.length, 0)} seats`;
+                  const rows = a.rows
+                    .slice(0, 60)
+                    .map(
+                      (r) =>
+                        `<li>${r.label ? `Row ${esc(r.label)}: ` : ""}${r.seats.length} seats${r.seats.some((s) => s.features.length) ? ` — ${[...new Set(r.seats.flatMap((s) => s.features))].join(", ")}` : ""}</li>`,
+                    )
+                    .join("");
+                  return `<details class="area"><summary>${esc(a.label)} <span>· ${count}</span></summary>${rows ? `<ul>${rows}</ul>` : ""}</details>`;
+                })
+                .join("")
+            : '<p class="muted">Nothing on the map yet.</p>';
+        }
+
+        function renderInspector() {
+          const p = $("pane-inspect");
+          if (seatSel.size) {
+            p.innerHTML = `<div class="card"><h3>${seatSel.size} seat${seatSel.size > 1 ? "s" : ""} picked</h3>
+        <div class="attr-grid">
+          <button type="button" data-attr="accessible"><i style="background:${COLORS.accessible}"></i>Accessible</button>
+          <button type="button" data-attr="companion"><i style="background:${COLORS.companion}"></i>Companion</button>
+          <button type="button" data-attr="restrictedView"><i style="background:${COLORS.restricted}"></i>Restricted view</button>
+          <button type="button" data-attr="killed"><i style="background:${COLORS.killed}"></i>Kill (not for sale)</button>
+          <button type="button" data-attr="clear" style="grid-column:1/-1">Clear features</button>
+        </div></div><p class="muted">Drag across the map to pick more seats. Press Esc to clear.</p>`;
+            return;
+          }
+          const els = H.doc.elements.filter((e) => sel.has(e.id));
+          if (els.length === 1) {
+            const e = els[0];
+            const seats =
+              e.type === "section"
+                ? e.rows.reduce((n, r) => n + r.seats.length, 0)
+                : e.type === "table"
+                  ? e.seats.length
+                  : null;
+            p.innerHTML = `<div class="card"><h3>${{ section: "Seating block", table: "Table", ga_zone: "Standing zone", stage: "Stage", gate: "Gate", aisle: "Aisle", decor: "Decor" }[e.type]}</h3>
+        ${"label" in e ? `<div class="field"><label for="i-label">Label</label><input id="i-label" value="${esc(e.label ?? "")}" /></div>` : ""}
+        ${e.type === "ga_zone" ? `<div class="field"><label for="i-cap">Capacity</label><input id="i-cap" type="number" min="1" value="${e.capacity}" /></div>` : ""}
+        <div class="field"><label for="i-rot">Rotation · ${Math.round(e.rotation)}°</label><input id="i-rot" type="range" min="0" max="359" value="${Math.round(e.rotation)}" /></div>
+        ${seats != null ? `<p class="muted">${seats} seats${e.type === "section" ? ` in ${e.rows.length} rows` : ""}.</p>` : ""}
+        <button class="btn ghost" type="button" id="i-del">Delete</button></div>`;
+            return;
+          }
+          if (els.length > 1) {
+            p.innerHTML = `<div class="card"><h3>${els.length} items selected</h3><p class="muted">Drag to move them together. Delete removes them.</p><button class="btn ghost" type="button" id="i-del">Delete all</button></div>`;
+            return;
+          }
+          p.innerHTML = `<div class="card"><h3>Nothing selected</h3><p class="muted">Click a block, table or zone to edit it. Use the <b>Seats</b> tool (S) to mark accessible, restricted or killed seats. Add more from the <b>Add</b> tab.</p></div>
+      <div class="card"><h3>Shortcuts</h3><p class="muted">Ctrl+Z undo · Ctrl+Shift+Z redo · Del delete · R rotate 15° · Arrows nudge · F fit · Esc clear</p></div>`;
+        }
+
+        // inspector events
+        $("pane-inspect").addEventListener("change", (ev) => {
+          const id = [...sel][0];
+          if (!id) return;
+          if (ev.target.id === "i-label")
+            commit((d) => L.relabel(d, id, ev.target.value.trim() || "?"), "Renamed");
+          if (ev.target.id === "i-cap")
+            commit(
+              (d) => ({
+                ...d,
+                elements: d.elements.map((e) =>
+                  e.id === id ? { ...e, capacity: Math.max(1, Math.round(+ev.target.value)) } : e,
+                ),
+              }),
+              "Capacity updated",
+            );
+          if (ev.target.id === "i-rot") {
+            const e = H.doc.elements.find((x) => x.id === id);
+            commit((d) => L.rotateElement(d, id, +ev.target.value - e.rotation));
+          }
+        });
+        $("pane-inspect").addEventListener("click", (ev) => {
+          const b = ev.target.closest("button");
+          if (!b) return;
+          if (b.id === "i-del") deleteSelection();
+          const attr = b.dataset.attr;
+          if (attr) {
+            const patch =
+              attr === "clear"
+                ? {
+                    accessible: false,
+                    companion: false,
+                    restrictedView: false,
+                    obstructed: false,
+                    killed: false,
+                  }
+                : { [attr]: true };
+            commit(
+              (d) => L.setSeatAttrs(d, new Set(seatSel), patch),
+              attr === "clear" ? "Features cleared" : "Seats updated",
+            );
+          }
+        });
+        function deleteSelection() {
+          if (!sel.size) return;
+          const ids = new Set(sel);
+          sel.clear();
+          commit((d) => L.removeElements(d, ids), "Deleted");
+        }
+
+        // ------------------------------------------------------------------ pointer input
+        cv.addEventListener("pointerdown", (ev) => {
+          cv.setPointerCapture(ev.pointerId);
+          const r = cv.getBoundingClientRect();
+          const sx = ev.clientX - r.left,
+            sy = ev.clientY - r.top;
+          const [wx, wy] = s2w(sx, sy);
+          highlight = new Set();
+          if (tool === "pan" || spaceDown || ev.button === 1 || ev.button === 2) {
+            drag = { kind: "pan", sx, sy, vx: view.x, vy: view.y };
+            cv.style.cursor = "grabbing";
+            return;
+          }
+          if (tool === "seats") {
+            const s = hitSeat(wx, wy);
+            if (s && !ev.shiftKey) {
+              seatSel.has(s.id) ? seatSel.delete(s.id) : seatSel.add(s.id);
+              needs = true;
+              renderInspector();
+            }
+            drag = {
+              kind: "marquee",
+              seats: true,
+              sx,
+              sy,
+              cx: sx,
+              cy: sy,
+              additive: ev.shiftKey || !!s,
+            };
+            return;
+          }
+          const el = hitElement(wx, wy);
+          if (el) {
+            seatSel.clear();
+            if (!sel.has(el.id)) {
+              if (!ev.shiftKey) sel.clear();
+              sel.add(el.id);
+            }
+            drag = { kind: "move", wx, wy, dx: 0, dy: 0 };
+            renderInspector();
+            needs = true;
+          } else {
+            if (!ev.shiftKey) sel.clear();
+            drag = { kind: "marquee", seats: false, sx, sy, cx: sx, cy: sy, additive: ev.shiftKey };
+            renderInspector();
+            needs = true;
+          }
+        });
+        cv.addEventListener("pointermove", (ev) => {
+          const r = cv.getBoundingClientRect();
+          const sx = ev.clientX - r.left,
+            sy = ev.clientY - r.top;
+          if (!drag) {
+            const [wx, wy] = s2w(sx, sy);
+            cv.style.cursor =
+              tool === "pan" || spaceDown
+                ? "grab"
+                : tool === "seats"
+                  ? "crosshair"
+                  : hitElement(wx, wy)
+                    ? "move"
+                    : "default";
+            return;
+          }
+          if (drag.kind === "pan") {
+            view.x = drag.vx - (sx - drag.sx) / view.scale;
+            view.y = drag.vy - (sy - drag.sy) / view.scale;
+            needs = true;
+          } else if (drag.kind === "move") {
+            const [wx, wy] = s2w(sx, sy);
+            drag.dx = Math.round((wx - drag.wx) / 5) * 5;
+            drag.dy = Math.round((wy - drag.wy) / 5) * 5;
+          } else {
+            drag.cx = sx;
+            drag.cy = sy;
+          }
+        });
+        cv.addEventListener("pointerup", () => {
+          if (!drag) return;
+          const d = drag;
+          drag = null;
+          cv.style.cursor = "";
+          if (d.kind === "move" && (d.dx || d.dy))
+            commit((doc) => L.moveElements(doc, new Set(sel), d.dx, d.dy));
+          if (d.kind === "marquee" && (Math.abs(d.cx - d.sx) > 4 || Math.abs(d.cy - d.sy) > 4)) {
+            const [ax, ay] = s2w(Math.min(d.sx, d.cx), Math.min(d.sy, d.cy)),
+              [bx, by] = s2w(Math.max(d.sx, d.cx), Math.max(d.sy, d.cy));
+            const inside = (x, y) => x >= ax && x <= bx && y >= ay && y <= by;
+            if (d.seats) {
+              if (!d.additive) seatSel.clear();
+              for (const el of H.doc.elements)
+                eachSeat(el, (s) => {
+                  const [x, y] = toWorld(el, s.x, s.y);
+                  if (inside(x, y)) seatSel.add(s.id);
+                });
+            } else
+              for (const el of H.doc.elements) {
+                const b = worldBounds(el);
+                if (inside((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2)) sel.add(el.id);
+              }
+            renderInspector();
+          }
+          needs = true;
+        });
+        cv.addEventListener("contextmenu", (e) => e.preventDefault());
+        cv.addEventListener(
+          "wheel",
+          (ev) => {
+            ev.preventDefault();
+            const r = cv.getBoundingClientRect();
+            zoomAt(ev.clientX - r.left, ev.clientY - r.top, Math.exp(-ev.deltaY * 0.0015));
+          },
+          { passive: false },
+        );
+        function zoomAt(sx, sy, f) {
+          const [wx, wy] = s2w(sx, sy);
+          view.scale = Math.min(3, Math.max(0.01, view.scale * f));
+          view.x = wx - sx / view.scale;
+          view.y = wy - sy / view.scale;
+          $("zoomPct").textContent = `${Math.round(view.scale * 100)}%`;
+          needs = true;
+        }
+        function fit() {
+          if (!H.doc.elements.length) return;
+          let x0 = Infinity,
+            y0 = Infinity,
+            x1 = -Infinity,
+            y1 = -Infinity;
+          for (const el of H.doc.elements) {
+            const b = worldBounds(el);
+            x0 = Math.min(x0, b.x0);
+            y0 = Math.min(y0, b.y0);
+            x1 = Math.max(x1, b.x1);
+            y1 = Math.max(y1, b.y1);
+          }
+          const pad = 80;
+          view.scale = Math.min((W - pad * 2) / (x1 - x0), (Hh - pad * 2) / (y1 - y0), 2);
+          view.x = x0 - (W / view.scale - (x1 - x0)) / 2;
+          view.y = y0 - (Hh / view.scale - (y1 - y0)) / 2;
+          $("zoomPct").textContent = `${Math.round(view.scale * 100)}%`;
+          needs = true;
+        }
+        $("zoomIn").onclick = () => zoomAt(W / 2, Hh / 2, 1.25);
+        $("zoomOut").onclick = () => zoomAt(W / 2, Hh / 2, 0.8);
+        $("fit").onclick = fit;
+
+        // ------------------------------------------------------------------ tools, tabs, keys
+        function setTool(t) {
+          tool = t;
+          document
+            .querySelectorAll("[data-tool]")
+            .forEach((b) => b.setAttribute("aria-pressed", b.dataset.tool === t));
+          $("hint").innerHTML =
+            t === "seats"
+              ? "<b>Click</b> or <b>drag</b> across seats to pick them · <b>Shift</b> adds"
+              : t === "pan"
+                ? "<b>Drag</b> to move around"
+                : "<b>Drag</b> to move · <b>Space</b> to pan · <b>Scroll</b> to zoom";
+        }
+        document
+          .querySelectorAll("[data-tool]")
+          .forEach((b) => (b.onclick = () => setTool(b.dataset.tool)));
+        function showPane(name) {
+          document
+            .querySelectorAll(".tabs [data-pane]")
+            .forEach((b) => b.setAttribute("aria-selected", b.dataset.pane === name));
+          document
+            .querySelectorAll(".pane")
+            .forEach((p) => p.classList.toggle("on", p.id === "pane-" + name));
+        }
+        document
+          .querySelectorAll(".tabs [data-pane]")
+          .forEach((b) => (b.onclick = () => showPane(b.dataset.pane)));
+        document.querySelectorAll("[data-add]").forEach(
+          (b) =>
+            (b.onclick = () => {
+              showPane("add");
+              if (["stage", "gate"].includes(b.dataset.add)) place(b.dataset.add);
+              else $("add-" + b.dataset.add).scrollIntoView({ behavior: "smooth" });
+            }),
+        );
+        document
+          .querySelectorAll("[data-place]")
+          .forEach((b) => (b.onclick = () => place(b.dataset.place)));
+        $("issues").addEventListener("click", (ev) => {
+          const k = ev.target.closest("[data-issue]")?.dataset.issue;
+          if (k == null) return;
+          const issue = validation.issues[+k];
+          highlight = new Set(issue.ids);
+          const el = H.doc.elements.find(
+            (e) =>
+              highlight.has(e.id) ||
+              (e.type === "section" &&
+                e.rows.some(
+                  (r) => highlight.has(r.id) || r.seats.some((s) => highlight.has(s.id)),
+                )) ||
+              (e.type === "table" && e.seats.some((s) => highlight.has(s.id))),
+          );
+          if (el) {
+            const b = worldBounds(el);
+            view.scale = Math.max(view.scale, 0.5);
+            view.x = (b.x0 + b.x1) / 2 - W / 2 / view.scale;
+            view.y = (b.y0 + b.y1) / 2 - Hh / 2 / view.scale;
+          }
+          needs = true;
+        });
+        window.addEventListener("keydown", (ev) => {
+          if (ev.target.matches("input, select, textarea")) return;
+          const k = ev.key.toLowerCase();
+          if (k === " ") {
+            spaceDown = true;
+            ev.preventDefault();
+          }
+          if ((ev.ctrlKey || ev.metaKey) && k === "z") {
+            ev.preventDefault();
+            ev.shiftKey ? H.redo() : H.undo();
+            dirty = true;
+            afterChange();
+            return;
+          }
+          if ((ev.ctrlKey || ev.metaKey) && k === "y") {
+            ev.preventDefault();
+            H.redo();
+            dirty = true;
+            afterChange();
+            return;
+          }
+          if (k === "v") setTool("select");
+          if (k === "s" && !ev.ctrlKey) setTool("seats");
+          if (k === "h") setTool("pan");
+          if (k === "f") fit();
+          if (k === "b") {
+            showPane("add");
+            place("block");
+          }
+          if (k === "t") {
+            showPane("add");
+            place("tables");
+          }
+          if (k === "g") {
+            showPane("add");
+            place("ga");
+          }
+          if (k === "escape") {
+            sel.clear();
+            seatSel.clear();
+            highlight = new Set();
+            renderInspector();
+            needs = true;
+          }
+          if ((k === "delete" || k === "backspace") && sel.size) deleteSelection();
+          if (k === "r" && sel.size === 1) {
+            const id = [...sel][0];
+            commit((d) => L.rotateElement(d, id, ev.shiftKey ? -15 : 15));
+          }
+          const nudge = {
+            arrowleft: [-10, 0],
+            arrowright: [10, 0],
+            arrowup: [0, -10],
+            arrowdown: [0, 10],
+          }[k];
+          if (nudge && sel.size) {
+            ev.preventDefault();
+            commit((d) =>
+              L.moveElements(
+                d,
+                new Set(sel),
+                nudge[0] * (ev.shiftKey ? 10 : 1),
+                nudge[1] * (ev.shiftKey ? 10 : 1),
+              ),
+            );
+          }
+        });
+        window.addEventListener("keyup", (ev) => {
+          if (ev.key === " ") spaceDown = false;
+        });
+        $("undo").onclick = () => {
+          H.undo();
+          dirty = true;
+          afterChange();
+        };
+        $("redo").onclick = () => {
+          H.redo();
+          dirty = true;
+          afterChange();
+        };
+
+        // ------------------------------------------------------------------ placing things
+        const centre = () => s2w(W / 2, Hh / 2);
+        function nextLabel(base) {
+          const used = new Set(H.doc.elements.map((e) => (e.label || "").toLowerCase()));
+          let n = base;
+          let i = 2;
+          while (used.has(String(n).toLowerCase()))
+            n = /^\d+$/.test(base) ? String(+base + i++ - 1) : `${base} ${i++}`;
+          return String(n);
+        }
+        function place(kind) {
+          const [cx, cy] = centre();
+          let els = [];
+          if (kind === "block") {
+            const rows = clamp(+$("b-rows").value, 1, 300),
+              seats = clamp(+$("b-seats").value, 1, 500),
+              grow = clamp(+$("b-grow").value, 0, 10);
+            els = [
+              L.generateSection({
+                label: nextLabel($("b-label").value || "101"),
+                x: cx - seats * 25,
+                y: cy - rows * 30,
+                rows,
+                seatsPerRow: Array.from({ length: rows }, (_, i) =>
+                  Math.min(500, seats + i * grow),
+                ),
+                numbering: $("b-num").value,
+                rowLabels: $("b-rowlbl").value,
+                curveDeg: clamp(+$("b-curve").value, 0, 120),
+              }),
+            ];
+            $("b-label").value = /^\d+$/.test($("b-label").value)
+              ? String(+$("b-label").value + 1)
+              : $("b-label").value;
+          } else if (kind === "tables") {
+            const count = clamp(+$("t-count").value, 1, 200),
+              per = clamp(+$("t-per").value, 1, 20);
+            const prefix = $("t-prefix").value;
+            const start = H.doc.elements.filter((e) => e.type === "table").length;
+            els = L.generateTableGrid({
+              count,
+              perRow: per,
+              seats: clamp(+$("t-seats").value, 2, 20),
+              x: cx - (per - 1) * 160,
+              y: cy - (Math.ceil(count / per) - 1) * 160,
+            }).map((t, i) => ({ ...t, label: `${prefix}${start + i + 1}` }));
+          } else if (kind === "ga") {
+            els = [
+              {
+                id: L.nextId("ga"),
+                type: "ga_zone",
+                label: nextLabel($("g-label").value || "Floor"),
+                x: cx - 600,
+                y: cy - 300,
+                rotation: 0,
+                points: [
+                  [0, 0],
+                  [1200, 0],
+                  [1200, 600],
+                  [0, 600],
+                ],
+                capacity: clamp(+$("g-cap").value, 1, 200000),
+              },
+            ];
+          } else if (kind === "stage")
+            els = [
+              {
+                id: L.nextId("st"),
+                type: "stage",
+                label: "Stage",
+                x: cx - 500,
+                y: cy - 150,
+                rotation: 0,
+                w: 1000,
+                h: 300,
+              },
+            ];
+          else if (kind === "gate")
+            els = [
+              {
+                id: L.nextId("gt"),
+                type: "gate",
+                label: nextLabel("Gate A"),
+                x: cx - 120,
+                y: cy - 60,
+                rotation: 0,
+                w: 240,
+                h: 120,
+              },
+            ];
+          sel.clear();
+          els.forEach((e) => sel.add(e.id));
+          setTool("select");
+          commit(
+            (d) => L.addElements(d, els),
+            `Added ${kind === "tables" ? els.length + " tables" : kind}`,
+          );
+        }
+        const clamp = (v, a, b) => Math.max(a, Math.min(b, Number.isFinite(v) ? Math.round(v) : a));
+
+        // ------------------------------------------------------------------ templates
+        const TPL = {
+          stadium() {
+            // 12 stands in an oval, each turned to face the pitch (local -y points at the centre).
+            const els = [
+              {
+                id: L.nextId("st"),
+                type: "stage",
+                label: "Pitch",
+                x: -1500,
+                y: -950,
+                rotation: 0,
+                w: 3000,
+                h: 1900,
+              },
+            ];
+            const rows = 12,
+              rx = 2550,
+              ry = 1950;
+            for (let i = 0; i < 12; i++) {
+              const th = ((i * 30 - 90) * Math.PI) / 180;
+              const s = L.generateSection({
+                label: String(101 + i),
+                x: 0,
+                y: 0,
+                rows,
+                seatsPerRow: Array.from({ length: rows }, (_, k) => 16 + k),
+                curveDeg: 14,
+              });
+              const w = (16 + rows - 1 - 1) * 50,
+                h = (rows - 1) * 60;
+              const rot = (th * 180) / Math.PI - 90;
+              const px = Math.cos(th) * (rx + h / 2),
+                py = Math.sin(th) * (ry + h / 2);
+              const c = Math.cos(rad(rot)),
+                sn = Math.sin(rad(rot));
+              els.push({
+                ...s,
+                x: px - ((c * w) / 2 - (sn * h) / 2),
+                y: py - ((sn * w) / 2 + (c * h) / 2),
+                rotation: ((rot % 360) + 360) % 360,
+              });
+            }
+            els.push({
+              id: L.nextId("gt"),
+              type: "gate",
+              label: "Gate N",
+              x: -170,
+              y: -2950,
+              rotation: 0,
+              w: 340,
+              h: 140,
+            });
+            els.push({
+              id: L.nextId("gt"),
+              type: "gate",
+              label: "Gate S",
+              x: -170,
+              y: 2810,
+              rotation: 0,
+              w: 340,
+              h: 140,
+            });
+            return els;
+          },
+          gala() {
+            return [
+              {
+                id: L.nextId("st"),
+                type: "stage",
+                label: "Stage",
+                x: 300,
+                y: -500,
+                rotation: 0,
+                w: 1400,
+                h: 320,
+              },
+              {
+                id: L.nextId("ga"),
+                type: "ga_zone",
+                label: "Dance floor",
+                x: 600,
+                y: 0,
+                rotation: 0,
+                points: [
+                  [0, 0],
+                  [800, 0],
+                  [800, 380],
+                  [0, 380],
+                ],
+                capacity: 250,
+              },
+              ...L.generateTableGrid({ count: 24, perRow: 6, seats: 10, x: 120, y: 600, gap: 360 }),
+            ];
+          },
+          club() {
+            return [
+              {
+                id: L.nextId("st"),
+                type: "stage",
+                label: "DJ",
+                x: 400,
+                y: -380,
+                rotation: 0,
+                w: 900,
+                h: 260,
+              },
+              {
+                id: L.nextId("ga"),
+                type: "ga_zone",
+                label: "Floor",
+                x: 100,
+                y: 0,
+                rotation: 0,
+                points: [
+                  [0, 0],
+                  [1500, 0],
+                  [1650, 900],
+                  [-150, 900],
+                ],
+                capacity: 1800,
+              },
+              ...L.generateTableGrid({
+                count: 6,
+                perRow: 1,
+                seats: 8,
+                x: -600,
+                y: 100,
+                gap: 330,
+                prefix: "VIP ",
+              }),
+              ...L.generateTableGrid({
+                count: 6,
+                perRow: 1,
+                seats: 8,
+                x: 2300,
+                y: 100,
+                gap: 330,
+                prefix: "VIP ",
+              }).map((t, i) => ({ ...t, label: `VIP ${i + 7}` })),
+              {
+                id: L.nextId("gt"),
+                type: "gate",
+                label: "Entry",
+                x: 700,
+                y: 1150,
+                rotation: 0,
+                w: 300,
+                h: 120,
+              },
+            ];
+          },
+          theatre() {
+            const stalls = L.generateSection({
+              label: "Stalls",
+              x: 0,
+              y: 0,
+              rows: 20,
+              seatsPerRow: Array.from({ length: 20 }, (_, i) => 24 + i),
+              numbering: "odd_even",
+              curveDeg: 30,
+            });
+            const circle = L.generateSection({
+              label: "Circle",
+              x: 0,
+              y: 1600,
+              rows: 8,
+              seatsPerRow: 44,
+              curveDeg: 35,
+            });
+            return [
+              {
+                id: L.nextId("st"),
+                type: "stage",
+                label: "Stage",
+                x: 400,
+                y: -500,
+                rotation: 0,
+                w: 1400,
+                h: 320,
+              },
+              stalls,
+              circle,
+            ];
+          },
+          stress() {
+            return Array.from({ length: 80 }, (_, i) =>
+              L.generateSection({
+                label: `B${i + 1}`,
+                x: (i % 10) * 1500,
+                y: Math.floor(i / 10) * 2600,
+                rows: 40,
+                seatsPerRow: 25,
+              }),
+            );
+          },
+        };
+        function loadTemplate(name) {
+          sel.clear();
+          seatSel.clear();
+          highlight = new Set();
+          const els = TPL[name]();
+          commit(() => ({ ...L.emptyLayout(), elements: els }), `Template: ${name}`);
+          requestAnimationFrame(fit);
+        }
+        document
+          .querySelectorAll("[data-tpl]")
+          .forEach((b) => (b.onclick = () => loadTemplate(b.dataset.tpl)));
+
+        // ------------------------------------------------------------------ save
+        $("save").onclick = async () => {
+          if (validation.issues.length) return showPane("check");
+          const qs = new URLSearchParams(location.search);
+          const api = qs.get("api"),
+            token = qs.get("token"),
+            layout = qs.get("layout"),
+            tenant = qs.get("tenant");
+          if (api && token && layout) {
+            const r = await fetch(`${api}/v1/layouts/${layout}/versions`, {
+              method: "POST",
+              headers: {
+                "content-type": "application/json",
+                authorization: `Bearer ${token}`,
+                ...(tenant ? { "x-tenant-id": tenant } : {}),
+              },
+              body: JSON.stringify({ doc: H.doc }),
+            });
+            const body = await r.json();
+            if (!r.ok) {
+              toast(body.detail || "Save failed");
+              return;
+            }
+            savedVersion = body.version;
+          } else {
+            const blob = new Blob([JSON.stringify(H.doc)], { type: "application/json" });
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = `${$("name").value.replace(/[^\w-]+/g, "-")}.layout.json`;
+            a.click();
+            savedVersion += 1;
+          }
+          dirty = false;
+          afterChange();
+          toast(`Saved as version ${savedVersion}`);
+        };
+
+        let tt;
+        function toast(msg) {
+          const t = $("toast");
+          t.textContent = msg;
+          t.classList.add("on");
+          clearTimeout(tt);
+          tt = setTimeout(() => t.classList.remove("on"), 1800);
+        }
+
+        // ------------------------------------------------------------------ boot
+        window.addEventListener("resize", () => {
+          resize();
+        });
+        resize();
+        const start = new URLSearchParams(location.search).get("t") || "club";
+        if (TPL[start]) {
+          const els = TPL[start]();
+          H = new L.History({ ...L.emptyLayout(), elements: els });
+        }
+        afterChange();
+        dirty = false;
+        afterChange();
+        requestAnimationFrame((t) => {
+          fit();
+          last = t;
+          loop(t);
+        });
+        // demo: show seat features on load so the legend is meaningful
+        const demo = new URLSearchParams(location.search).get("demo");
+        if (demo) {
+          const first = H.doc.elements.find((e) => e.type === "section");
+          if (first) {
+            const front = new Set(first.rows[0].seats.slice(0, 4).map((s) => s.id));
+            const killed = new Set(first.rows[2].seats.slice(5, 8).map((s) => s.id));
+            H = new L.History(
+              L.setSeatAttrs(L.setSeatAttrs(H.doc, front, { accessible: true }), killed, {
+                killed: true,
+              }),
+            );
+            first.rows[1].seats.slice(10, 16).forEach((s) => seatSel.add(s.id));
+            afterChange();
+            dirty = false;
+            afterChange();
+          }
+        }
+      })();
+    </script>
+  </body>
+</html>

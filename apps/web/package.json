@@ -1,0 +1,9 @@
+{
+  "name": "@ep/web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Next.js web apps (attendee, organizer, venue, admin, brand hubs). Scaffolded in Wave 1.2/1.3.",
+  "devDependencies": {
+    "qrcode": "1.5.4"
+  }
+}
