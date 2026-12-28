@@ -482,7 +482,10 @@ export class HoldsService {
     );
     for (const u of units.rows) unitsOut.push({ id: u.id, available: true });
     // Resale listings locked by these holds go back on the market.
-    await tx.query("UPDATE resale_listings SET status = 'listed', hold_id = NULL WHERE hold_id = ANY($1::uuid[]) AND status = 'held'", [closed]);
+    await tx.query(
+      "UPDATE resale_listings SET status = 'listed', hold_id = NULL WHERE hold_id = ANY($1::uuid[]) AND status = 'held'",
+      [closed],
+    );
     const pools = await tx.query<{ id: string; capacity: number; held: number; sold: number }>(
       `UPDATE ga_pools p SET held = p.held - x.q
          FROM (SELECT ga_pool_id, sum(qty)::int AS q FROM hold_items WHERE hold_id = ANY($1::uuid[]) AND ga_pool_id IS NOT NULL GROUP BY 1) x

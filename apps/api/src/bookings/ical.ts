@@ -8,8 +8,13 @@ export interface IcsEvent {
   tentative?: boolean;
 }
 
-const fmt = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+const fmt = (d: Date) =>
+  d
+    .toISOString()
+    .replace(/[-:]/g, "")
+    .replace(/\.\d{3}/, "");
+const esc = (s: string) =>
+  s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
 
 /** Lines longer than 75 octets are folded with CRLF + space. */
 function fold(line: string): string {
@@ -60,13 +65,19 @@ function parseDate(v: string): Date | null {
 export function parseIcs(text: string): IcsEvent[] {
   const lines = text.replace(/\r?\n[ \t]/g, "").split(/\r?\n/);
   const out: IcsEvent[] = [];
-  let cur: Partial<IcsEvent> & { cancelled?: boolean } | null = null;
+  let cur: (Partial<IcsEvent> & { cancelled?: boolean }) | null = null;
   for (const raw of lines) {
     if (raw === "BEGIN:VEVENT") cur = {};
     else if (raw === "END:VEVENT") {
       if (cur?.start && !cur.cancelled) {
         const end = cur.end ?? new Date(cur.start.getTime() + 24 * 3600_000);
-        if (end > cur.start) out.push({ uid: cur.uid ?? `${cur.start.getTime()}`, summary: cur.summary ?? "Busy", start: cur.start, end });
+        if (end > cur.start)
+          out.push({
+            uid: cur.uid ?? `${cur.start.getTime()}`,
+            summary: cur.summary ?? "Busy",
+            start: cur.start,
+            end,
+          });
       }
       cur = null;
     } else if (cur) {
@@ -75,7 +86,8 @@ export function parseIcs(text: string): IcsEvent[] {
       const key = raw.slice(0, i).split(";")[0];
       const val = raw.slice(i + 1);
       if (key === "UID") cur.uid = val;
-      else if (key === "SUMMARY") cur.summary = val.replace(/\\([,;\\])/g, "$1").replace(/\\n/gi, " ");
+      else if (key === "SUMMARY")
+        cur.summary = val.replace(/\\([,;\\])/g, "$1").replace(/\\n/gi, " ");
       else if (key === "DTSTART") cur.start = parseDate(val) ?? undefined;
       else if (key === "DTEND") cur.end = parseDate(val) ?? undefined;
       else if (key === "STATUS" && val === "CANCELLED") cur.cancelled = true;

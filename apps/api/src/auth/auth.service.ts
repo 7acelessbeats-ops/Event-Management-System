@@ -244,21 +244,44 @@ export class AuthService {
   async confirmCode(challengeId: string, code: string, destination: string): Promise<void> {
     const res = await this.dbs.anonymous(async (tx) => {
       const ch = (
-        await tx.query<{ destination: string; code_hash: string; attempts: number; expired: boolean; consumed: boolean }>(
+        await tx.query<{
+          destination: string;
+          code_hash: string;
+          attempts: number;
+          expired: boolean;
+          consumed: boolean;
+        }>(
           "SELECT destination, code_hash, attempts, expires_at < now() AS expired, consumed_at IS NOT NULL AS consumed FROM otp_challenges WHERE id = $1 FOR UPDATE",
           [challengeId],
         )
       ).rows[0];
-      if (!ch || ch.consumed || ch.expired || ch.destination !== normalizeDestination(destination.includes("@") ? { kind: "email", value: destination } : { kind: "phone", value: destination }).value) return "OTP_INVALID" as const;
+      if (
+        !ch ||
+        ch.consumed ||
+        ch.expired ||
+        ch.destination !==
+          normalizeDestination(
+            destination.includes("@")
+              ? { kind: "email", value: destination }
+              : { kind: "phone", value: destination },
+          ).value
+      )
+        return "OTP_INVALID" as const;
       if (ch.attempts >= MAX_OTP_ATTEMPTS) return "OTP_LOCKED" as const;
       if (!safeEqual(ch.code_hash, this.codeHash(challengeId, code))) {
-        await tx.query("UPDATE otp_challenges SET attempts = attempts + 1 WHERE id = $1", [challengeId]);
+        await tx.query("UPDATE otp_challenges SET attempts = attempts + 1 WHERE id = $1", [
+          challengeId,
+        ]);
         return "OTP_INVALID" as const;
       }
       await tx.query("UPDATE otp_challenges SET consumed_at = now() WHERE id = $1", [challengeId]);
       return null;
     });
-    if (res) throw new AppError(res, res === "OTP_LOCKED" ? "Too many wrong codes" : "Code is wrong or expired");
+    if (res)
+      throw new AppError(
+        res,
+        res === "OTP_LOCKED" ? "Too many wrong codes" : "Code is wrong or expired",
+      );
   }
 
   // ------------------------------------------------------------ password (Req 1.1.3)

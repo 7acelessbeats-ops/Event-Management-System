@@ -41,12 +41,17 @@ export default function () {
     items: [{ type: "ga", ticketTypeId: TIER, quantity: 1 + Math.floor(Math.random() * 3) }],
   });
   const res = http.post(`${API}/v1/holds`, body, {
-    headers: { "content-type": "application/json", "idempotency-key": `k6-${__VU}-${__ITER}-${Date.now()}` },
+    headers: {
+      "content-type": "application/json",
+      "idempotency-key": `k6-${__VU}-${__ITER}-${Date.now()}`,
+    },
     tags: { name: "hold" },
     responseCallback: http.expectedStatuses(201, 409, 429),
   });
   holdMs.add(res.timings.duration);
   if (res.status >= 500) serverErrors.add(1);
   if (res.status === 201) held.add(JSON.parse(res.body).items.reduce((a, i) => a + i.qty, 0));
-  check(res, { "201 held, 409 sold out or 429 throttled": (r) => [201, 409, 429].includes(r.status) });
+  check(res, {
+    "201 held, 409 sold out or 429 throttled": (r) => [201, 409, 429].includes(r.status),
+  });
 }

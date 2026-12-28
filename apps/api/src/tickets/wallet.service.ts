@@ -168,7 +168,9 @@ export class WalletService implements OnModuleInit, OnModuleDestroy {
 
   /** POPIA/GDPR data export (Req 7.3.1). */
   async exportMe(auth: AuthUser) {
-    const r = await this.dbs.forUser(auth, (tx) => tx.query<{ data: unknown }>("SELECT export_user($1) AS data", [auth.userId]));
+    const r = await this.dbs.forUser(auth, (tx) =>
+      tx.query<{ data: unknown }>("SELECT export_user($1) AS data", [auth.userId]),
+    );
     return { exportedAt: new Date().toISOString(), ...(r.rows[0]!.data as object) };
   }
 
@@ -176,7 +178,11 @@ export class WalletService implements OnModuleInit, OnModuleDestroy {
   async eraseMe(auth: AuthUser) {
     await this.dbs.forUser(auth, async (tx) => {
       const owner = await tx.query("SELECT tenant_id FROM sole_owner_tenants($1)", [auth.userId]);
-      if (owner.rows[0]) throw new AppError("CONFLICT", "You are the only owner of an organization. Hand it over first.");
+      if (owner.rows[0])
+        throw new AppError(
+          "CONFLICT",
+          "You are the only owner of an organization. Hand it over first.",
+        );
       await tx.query("SELECT erase_user($1)", [auth.userId]);
     });
     return { erased: true };

@@ -636,8 +636,18 @@ export class CheckoutService {
         )
       ).rows[0];
       if (!l) throw new InventoryGone("That resale ticket was sold to someone else");
-      await reissueTicket(tx, this.config.ticketKey, l.ticket_id, { email: o.buyer.email, phone: o.buyer.phone, name: o.buyer.name });
-      await writeOutbox(tx, { type: "ticket.resold", aggregate: "ticket", aggregateId: l.ticket_id, tenantId, payload: { orderId } });
+      await reissueTicket(tx, this.config.ticketKey, l.ticket_id, {
+        email: o.buyer.email,
+        phone: o.buyer.phone,
+        name: o.buyer.name,
+      });
+      await writeOutbox(tx, {
+        type: "ticket.resold",
+        aggregate: "ticket",
+        aggregateId: l.ticket_id,
+        tenantId,
+        payload: { orderId },
+      });
     }
     await tx.query("UPDATE holds SET status = 'converted', closed_at = now() WHERE id = $1", [
       o.hold_id,
@@ -708,7 +718,11 @@ export class CheckoutService {
             ]),
         { account: ACCOUNTS.platformFeeRevenue(), direction: "credit", amountMinor: fees },
         { account: ACCOUNTS.platformCommission(), direction: "credit", amountMinor: commission },
-        { account: ACCOUNTS.resaleSellerPayable(tenantId), direction: "credit", amountMinor: sellerShare },
+        {
+          account: ACCOUNTS.resaleSellerPayable(tenantId),
+          direction: "credit",
+          amountMinor: sellerShare,
+        },
       ],
     });
     await writeOutbox(tx, {

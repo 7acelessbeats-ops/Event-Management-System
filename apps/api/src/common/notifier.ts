@@ -9,7 +9,10 @@ export interface Notification {
     | "payment_refunded"
     | "ticket_fallback"
     | "hold_reminder"
-    | "order_confirmation" | "inquiry_reminder" | "ticket_received" | "transfer_code";
+    | "order_confirmation"
+    | "inquiry_reminder"
+    | "ticket_received"
+    | "transfer_code";
   data: Record<string, unknown>;
 }
 

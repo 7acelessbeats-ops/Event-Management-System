@@ -1,4 +1,20 @@
-import { Body, Controller, Delete, Get, HttpCode, Inject, Injectable, Param, ParseUUIDPipe, Post, Query, Req, Res, type OnApplicationBootstrap, type OnApplicationShutdown } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Inject,
+  Injectable,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+  Res,
+  type OnApplicationBootstrap,
+  type OnApplicationShutdown,
+} from "@nestjs/common";
 import type { Response } from "express";
 import { z } from "zod";
 import { AppError } from "@ep/shared";
@@ -25,34 +41,69 @@ export class BookingsController {
   @Post("v1/spaces/:id/calendar-entries")
   @HttpCode(201)
   @RequirePermission("calendar.manage")
-  entry(@CurrentAuth() a: AuthUser, @CurrentTenant() t: TenantAccess, @Param("id", uuid()) id: string, @Body() body: unknown) {
+  entry(
+    @CurrentAuth() a: AuthUser,
+    @CurrentTenant() t: TenantAccess,
+    @Param("id", uuid()) id: string,
+    @Body() body: unknown,
+  ) {
     return this.b.createEntry(a, t, id, parse(EntryBody, body));
   }
 
   @Get("v1/spaces/:id/calendar")
   @RequirePermission("venue.view")
-  calendar(@CurrentAuth() a: AuthUser, @CurrentTenant() t: TenantAccess, @Param("id", uuid()) id: string, @Query("from") from?: string, @Query("to") to?: string) {
-    const q = parse(z.object({ from: z.string().datetime({ offset: true }).optional(), to: z.string().datetime({ offset: true }).optional() }), { from, to });
+  calendar(
+    @CurrentAuth() a: AuthUser,
+    @CurrentTenant() t: TenantAccess,
+    @Param("id", uuid()) id: string,
+    @Query("from") from?: string,
+    @Query("to") to?: string,
+  ) {
+    const q = parse(
+      z.object({
+        from: z.string().datetime({ offset: true }).optional(),
+        to: z.string().datetime({ offset: true }).optional(),
+      }),
+      { from, to },
+    );
     return this.b.list(a, t, id, q.from, q.to);
   }
 
   @Post("v1/calendar-entries/:id/confirm")
   @HttpCode(200)
   @RequirePermission("calendar.manage")
-  confirm(@CurrentAuth() a: AuthUser, @CurrentTenant() t: TenantAccess, @Param("id", uuid()) id: string) {
+  confirm(
+    @CurrentAuth() a: AuthUser,
+    @CurrentTenant() t: TenantAccess,
+    @Param("id", uuid()) id: string,
+  ) {
     return this.b.confirm(a, t, id);
   }
 
   @Post("v1/calendar-entries/:id/challenge")
   @HttpCode(200)
   @RequirePermission("calendar.manage")
-  challenge(@CurrentAuth() a: AuthUser, @CurrentTenant() t: TenantAccess, @Param("id", uuid()) id: string, @Body() body: unknown) {
-    return this.b.challenge(a, t, id, parse(z.object({ hours: z.number().int().min(1).max(336).default(48) }), body ?? {}).hours);
+  challenge(
+    @CurrentAuth() a: AuthUser,
+    @CurrentTenant() t: TenantAccess,
+    @Param("id", uuid()) id: string,
+    @Body() body: unknown,
+  ) {
+    return this.b.challenge(
+      a,
+      t,
+      id,
+      parse(z.object({ hours: z.number().int().min(1).max(336).default(48) }), body ?? {}).hours,
+    );
   }
 
   @Delete("v1/calendar-entries/:id")
   @RequirePermission("calendar.manage")
-  release(@CurrentAuth() a: AuthUser, @CurrentTenant() t: TenantAccess, @Param("id", uuid()) id: string) {
+  release(
+    @CurrentAuth() a: AuthUser,
+    @CurrentTenant() t: TenantAccess,
+    @Param("id", uuid()) id: string,
+  ) {
     return this.b.release(a, t, id);
   }
 
@@ -73,14 +124,23 @@ export class BookingsController {
   @Post("v1/inquiries/:id/quotes")
   @HttpCode(201)
   @RequirePermission("inquiry.respond")
-  quote(@CurrentAuth() a: AuthUser, @CurrentTenant() t: TenantAccess, @Param("id", uuid()) id: string, @Body() body: unknown) {
+  quote(
+    @CurrentAuth() a: AuthUser,
+    @CurrentTenant() t: TenantAccess,
+    @Param("id", uuid()) id: string,
+    @Body() body: unknown,
+  ) {
     return this.b.quote(a, t, id, parse(QuoteBody, body));
   }
 
   @Post("v1/quotes/:id/accept")
   @HttpCode(200)
   @RequirePermission("event.create")
-  accept(@CurrentAuth() a: AuthUser, @CurrentTenant() t: TenantAccess, @Param("id", uuid()) id: string) {
+  accept(
+    @CurrentAuth() a: AuthUser,
+    @CurrentTenant() t: TenantAccess,
+    @Param("id", uuid()) id: string,
+  ) {
     return this.b.acceptQuote(a, t, id);
   }
 
@@ -88,15 +148,29 @@ export class BookingsController {
   @Post("v1/spaces/:id/ical-export")
   @HttpCode(201)
   @RequirePermission("calendar.manage")
-  icalExport(@CurrentAuth() a: AuthUser, @CurrentTenant() t: TenantAccess, @Param("id", uuid()) id: string) {
+  icalExport(
+    @CurrentAuth() a: AuthUser,
+    @CurrentTenant() t: TenantAccess,
+    @Param("id", uuid()) id: string,
+  ) {
     return this.b.createIcalExport(a, t, id);
   }
 
   @Post("v1/spaces/:id/ical-imports")
   @HttpCode(201)
   @RequirePermission("calendar.manage")
-  icalImport(@CurrentAuth() a: AuthUser, @CurrentTenant() t: TenantAccess, @Param("id", uuid()) id: string, @Body() body: unknown) {
-    return this.b.addIcalImport(a, t, id, parse(z.object({ url: z.string().url().startsWith("https://").max(1000) }), body).url);
+  icalImport(
+    @CurrentAuth() a: AuthUser,
+    @CurrentTenant() t: TenantAccess,
+    @Param("id", uuid()) id: string,
+    @Body() body: unknown,
+  ) {
+    return this.b.addIcalImport(
+      a,
+      t,
+      id,
+      parse(z.object({ url: z.string().url().startsWith("https://").max(1000) }), body).url,
+    );
   }
 
   @Post("v1/ical-imports/:id/sync")
@@ -123,13 +197,21 @@ export class BookingsController {
 
   @Post("v1/me/transfers/:id/confirm")
   @HttpCode(200)
-  confirmTransfer(@CurrentAuth() a: AuthUser, @Param("id", uuid()) id: string, @Body() body: unknown) {
+  confirmTransfer(
+    @CurrentAuth() a: AuthUser,
+    @Param("id", uuid()) id: string,
+    @Body() body: unknown,
+  ) {
     return this.r.confirmTransfer(a, id, parse(ConfirmBody, body).code);
   }
 
   @Post("v1/me/tickets/:id/resale")
   @HttpCode(201)
-  listForResale(@CurrentAuth() a: AuthUser, @Param("id", uuid()) id: string, @Body() body: unknown) {
+  listForResale(
+    @CurrentAuth() a: AuthUser,
+    @Param("id", uuid()) id: string,
+    @Body() body: unknown,
+  ) {
     return this.r.list(a, id, parse(ListBody, body));
   }
 
@@ -164,7 +246,10 @@ export class BookingsWorker implements OnApplicationBootstrap, OnApplicationShut
 
   onApplicationBootstrap() {
     if (this.config.env === "test") return;
-    this.timer = setInterval(() => void this.b.sweep().catch((err) => log.error({ err }, "calendar sweep failed")), 60_000);
+    this.timer = setInterval(
+      () => void this.b.sweep().catch((err) => log.error({ err }, "calendar sweep failed")),
+      60_000,
+    );
     this.timer.unref();
   }
 

@@ -1,4 +1,11 @@
-import { Inject, Injectable, SetMetadata, type CanActivate, type ExecutionContext, type NestMiddleware } from "@nestjs/common";
+import {
+  Inject,
+  Injectable,
+  SetMetadata,
+  type CanActivate,
+  type ExecutionContext,
+  type NestMiddleware,
+} from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import type { NextFunction, Request, Response } from "express";
 import { AppError } from "@ep/shared";
@@ -16,7 +23,8 @@ export interface RateRule {
   bucket: string;
   perMinute: number;
 }
-export const RateLimit = (bucket: string, perMinute: number) => SetMetadata(RATE_KEY, { bucket, perMinute } satisfies RateRule);
+export const RateLimit = (bucket: string, perMinute: number) =>
+  SetMetadata(RATE_KEY, { bucket, perMinute } satisfies RateRule);
 
 /** Defaults when a route sets nothing: generous for signed-in users, tighter for anonymous traffic. */
 const DEFAULT_ANON = 300;
@@ -37,7 +45,8 @@ export class RateLimiter {
     }
     arr.push(now);
     this.hits.set(key, arr);
-    if (++this.sweeps % 5000 === 0) for (const [k, v] of this.hits) if (!v.some((t) => t > from)) this.hits.delete(k);
+    if (++this.sweeps % 5000 === 0)
+      for (const [k, v] of this.hits) if (!v.some((t) => t > from)) this.hits.delete(k);
     return 0;
   }
 
@@ -57,14 +66,26 @@ export class RateLimitGuard implements CanActivate {
   canActivate(ctx: ExecutionContext): boolean {
     const req = ctx.switchToHttp().getRequest<AppRequest>();
     // Gateways and Meta retry on their own schedule and are signature-checked; never throttle them.
-    if (req.path.startsWith("/webhooks/") || req.path === "/wa/flows/endpoint" || req.path === "/healthz") return true;
-    const rule = this.reflector.getAllAndOverride<RateRule>(RATE_KEY, [ctx.getHandler(), ctx.getClass()]);
+    if (
+      req.path.startsWith("/webhooks/") ||
+      req.path === "/wa/flows/endpoint" ||
+      req.path === "/healthz"
+    )
+      return true;
+    const rule = this.reflector.getAllAndOverride<RateRule>(RATE_KEY, [
+      ctx.getHandler(),
+      ctx.getClass(),
+    ]);
     const who = req.auth?.userId ? `u:${req.auth.userId}` : `ip:${req.ip ?? "?"}`;
-    const per = (rule?.perMinute ?? (req.auth ? DEFAULT_USER : DEFAULT_ANON)) * this.config.rateLimitMultiplier;
+    const per =
+      (rule?.perMinute ?? (req.auth ? DEFAULT_USER : DEFAULT_ANON)) *
+      this.config.rateLimitMultiplier;
     const wait = this.limiter.take(`${rule?.bucket ?? "default"}|${who}`, per);
     if (wait > 0) {
       ctx.switchToHttp().getResponse<Response>().setHeader("retry-after", String(wait));
-      throw new AppError("RATE_LIMITED", "Too many requests. Slow down a little.", { retryAfterSec: wait });
+      throw new AppError("RATE_LIMITED", "Too many requests. Slow down a little.", {
+        retryAfterSec: wait,
+      });
     }
     return true;
   }
